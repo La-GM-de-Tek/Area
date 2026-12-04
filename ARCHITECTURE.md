@@ -1,12 +1,5 @@
 # AREA - Architecture
 
-- [Modular Monolith with DDD (kgrzybek)](https://github.com/kgrzybek/modular-monolith-with-ddd)
-- [Vertical Slice Architecture (Jimmy Bogard)](https://jimmybogard.com/vertical-slice-architecture/)
-- [Huginn](https://github.com/huginn/huginn)
-- [Activepieces, polling triggers](https://www.activepieces.com/docs/build-pieces/piece-reference/triggers/polling-trigger)
-- [Zapier, déduplication](https://docs.zapier.com/integrations/build/deduplication)
-- [Postgres SKIP LOCKED comme file](https://www.prisma.io/blog/you-dont-need-a-job-queue-postgres-already-has-skip-locked)
-
 monolithe modulair , cut par fonctionnalité , noyau métier isolé , connecteurs enfichables 
 
 ```mermaid
@@ -221,3 +214,10 @@ flowchart LR
 2. moteur de workflows
 3. polling + dédup vs webhooks
 4. chiffrement des tokens
+
+- [Modular Monolith with DDD (kgrzybek)](https://github.com/kgrzybek/modular-monolith-with-ddd)
+- [Vertical Slice Architecture (Jimmy Bogard)](https://jimmybogard.com/vertical-slice-architecture/)
+- [Huginn](https://github.com/huginn/huginn)
+- [Activepieces, polling triggers](https://www.activepieces.com/docs/build-pieces/piece-reference/triggers/polling-trigger)
+- [Zapier, déduplication](https://docs.zapier.com/integrations/build/deduplication)
+- [Postgres SKIP LOCKED comme file](https://www.prisma.io/blog/you-dont-need-a-job-queue-postgres-already-has-skip-locked)
