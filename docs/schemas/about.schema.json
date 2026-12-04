@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AREA — GET /about.json",
+  "$comment": "Schéma du catalogue exposé par le serveur sur GET /about.json. La CI (scripts/ci/check-compose-stack.sh) valide la réponse réelle du serveur contre ce fichier. Le sujet laisse le format exact au groupe : ce fichier est NOTRE contrat, il doit évoluer en même temps que le serveur et les clients. Les champs non listés sont autorisés (additionalProperties non bloqué) pour pouvoir enrichir le format sans casser la CI ; on ajoute un champ ici dès qu'il devient obligatoire.",
+  "type": "object",
+  "required": ["client", "server"],
+  "properties": {
+    "client": {
+      "description": "Informations sur le client qui fait la requête.",
+      "type": "object",
+      "required": ["host"],
+      "properties": {
+        "host": {
+          "description": "Adresse IP du client qui a appelé /about.json.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "server": {
+      "description": "Informations sur le serveur et son catalogue.",
+      "type": "object",
+      "required": ["current_time", "services"],
+      "properties": {
+        "current_time": {
+          "description": "Heure du serveur au format timestamp Unix (secondes depuis le 1er janvier 1970).",
+          "type": "integer",
+          "minimum": 0
+        },
+        "services": {
+          "description": "Liste des services disponibles. Le sujet exige au moins un service ; notre plan en prévoit 6.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/service" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "service": {
+      "description": "Un service tiers (GitHub, Discord, Gmail, YouTube, Météo, Timer…).",
+      "type": "object",
+      "required": ["name", "actions", "reactions"],
+      "properties": {
+        "name": {
+          "description": "Identifiant technique du service, stable (ex. « github »).",
+          "type": "string",
+          "minLength": 1
+        },
+        "actions": {
+          "description": "Déclencheurs proposés par ce service (peut être vide).",
+          "type": "array",
+          "items": { "$ref": "#/$defs/component" }
+        },
+        "reactions": {
+          "description": "Effets proposés par ce service (peut être vide).",
+          "type": "array",
+          "items": { "$ref": "#/$defs/component" }
+        }
+      }
+    },
+    "component": {
+      "description": "Une Action ou une REAction.",
+      "type": "object",
+      "required": ["name", "description"],
+      "properties": {
+        "name": {
+          "description": "Identifiant technique, stable (ex. « issue_created »). Les clients s'en servent : ne pas le renommer sans migrer.",
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "description": "Texte lisible par un humain, affiché dans les clients.",
+          "type": "string",
+          "minLength": 1
+        },
+        "parameters": {
+          "description": "Paramètres attendus (le sujet demande que les clients puissent les découvrir sans les coder en dur). Facultatif tant que le format n'est pas figé par l'équipe ; à rendre obligatoire ensuite.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "type"],
+            "properties": {
+              "name": {
+                "description": "Nom du paramètre.",
+                "type": "string",
+                "minLength": 1
+              },
+              "type": {
+                "description": "Type attendu (ex. « string », « number », « datetime »).",
+                "type": "string",
+                "minLength": 1
+              },
+              "description": {
+                "description": "Aide affichée dans les clients.",
+                "type": "string"
+              },
+              "required": {
+                "description": "true si le paramètre est obligatoire.",
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
