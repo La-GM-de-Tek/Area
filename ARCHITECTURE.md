@@ -1,6 +1,6 @@
 # AREA - Architecture
 
-monolithe modulair , cut par fonctionnalité , noyau métier isolé , connecteurs enfichables 
+monolithe modulair , cut par fonctionnalité , noyau métier isolé , connecteurs enfichables
 
 ```mermaid
 flowchart TD
@@ -19,13 +19,13 @@ flowchart TD
 
 ## 1. Pourquoi
 
-| Option | Verdict | Pourquoi |
-| --- | :-: | --- |
-| Monolithe modulaire par fonctionnalité | OUI | Un seul déploiement, 1 dossier par fonctionnalité / service |
-| MVC | NON | Range par type technique, un service éparpillé partout, pas de vue côté serveur |
-| En couches classique | NON | Même problème que le MVC |
-| Hexagonale partout | ATTENTION | Trop de cérémonie, gardée seulement pour connecteurs, chiffrement, horloge |
-| Microservices | NON | Trop lourd pour 4 personnes et 6 semaines |
+| Option                                 |  Verdict  | Pourquoi                                                                        |
+| -------------------------------------- | :-------: | ------------------------------------------------------------------------------- |
+| Monolithe modulaire par fonctionnalité |    OUI    | Un seul déploiement, 1 dossier par fonctionnalité / service                     |
+| MVC                                    |    NON    | Range par type technique, un service éparpillé partout, pas de vue côté serveur |
+| En couches classique                   |    NON    | Même problème que le MVC                                                        |
+| Hexagonale partout                     | ATTENTION | Trop de cérémonie, gardée seulement pour connecteurs, chiffrement, horloge      |
+| Microservices                          |    NON    | Trop lourd pour 4 personnes et 6 semaines                                       |
 
 `Area.Core` dépend ni d'ASP.NET , ni d'EF , ni des SDK tiers
 le compilateur le garantit , le moteur est testable seul
@@ -200,13 +200,13 @@ flowchart LR
 
 ## 11. Patterns
 
-| Pattern | Où |
-| --- | --- |
-| Factory / Registry | `ConnectorRegistry` |
-| Strategy | `ITrigger`, `IReaction`, opérateurs |
-| Observer | hook -> `trigger_events` -> worker |
-| Chaîne de responsabilité | parcours des nœuds, middlewares |
-| Singleton | registre via DI uniquement |
+| Pattern                  | Où                                  |
+| ------------------------ | ----------------------------------- |
+| Factory / Registry       | `ConnectorRegistry`                 |
+| Strategy                 | `ITrigger`, `IReaction`, opérateurs |
+| Observer                 | hook -> `trigger_events` -> worker  |
+| Chaîne de responsabilité | parcours des nœuds, middlewares     |
+| Singleton                | registre via DI uniquement          |
 
 ## 12. ADR (ENG-ADR)
 
