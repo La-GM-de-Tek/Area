@@ -67,8 +67,25 @@ nav a.active {
   font-weight: 600;
 }
 
-nav a:last-child {
+nav {
+  align-items: center;
+}
+
+nav select {
   margin-left: auto;
+}
+
+select {
+  padding: 0.3rem 0.5rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid #a1a1aa;
+  border-radius: var(--radius);
+}
+
+.auth select {
+  justify-self: end;
 }
 
 main {

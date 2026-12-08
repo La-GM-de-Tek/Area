@@ -1,0 +1,37 @@
+{
+  "language": "Language",
+  "nav": {
+    "label": "Main",
+    "workflows": "Workflows",
+    "services": "Services",
+    "runs": "Runs",
+    "logout": "Log out"
+  },
+  "auth": {
+    "login": "Log in",
+    "register": "Register",
+    "createAccount": "Create account",
+    "username": "Username",
+    "password": "Password",
+    "external": "Log in with an external provider",
+    "noAccount": "No account?",
+    "alreadyRegistered": "Already registered?"
+  },
+  "workflows": {
+    "title": "Workflows",
+    "new": "New workflow",
+    "empty": "No workflow yet.",
+    "trigger": "Trigger",
+    "reactions": "Reactions",
+    "condition": "Condition",
+    "save": "Save"
+  },
+  "connections": {
+    "title": "Services",
+    "empty": "No service connected yet."
+  },
+  "runs": {
+    "title": "Runs",
+    "empty": "No run yet."
+  }
+}
