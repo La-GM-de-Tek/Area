@@ -3,13 +3,9 @@ namespace Area.Core.Connectors;
 public interface ITrigger
 {
     string Id { get; }
-
     string Description { get; }
-
     ParamSchema Params { get; }
-
     IReadOnlyList<string> Outputs { get; }
-
     Task<PollResult> PollAsync(TriggerContext ctx, CancellationToken ct);
 }
 
