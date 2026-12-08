@@ -1,21 +1,28 @@
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import LanguageSwitcher from "../../components/LanguageSwitcher";
 
 export default function LoginPage() {
+  const { t } = useTranslation();
+
   return (
     <main className="auth">
-      <h1>Log in</h1>
+      <LanguageSwitcher />
+      <h1>{t("auth.login")}</h1>
       <form>
         <label>
-          Username <input name="username" autoComplete="username" />
+          {t("auth.username")} <input name="username" autoComplete="username" />
         </label>
         <label>
-          Password <input name="password" type="password" autoComplete="current-password" />
+          {t("auth.password")} <input name="password" type="password" autoComplete="current-password" />
         </label>
-        <button type="submit">Log in</button>
+        <button type="submit">{t("auth.login")}</button>
       </form>
-      <button type="button" className="secondary">Log in with an external provider</button>
+      <button type="button" className="secondary">
+        {t("auth.external")}
+      </button>
       <p>
-        No account? <Link to="/register">Register</Link>
+        {t("auth.noAccount")} <Link to="/register">{t("auth.register")}</Link>
       </p>
     </main>
   );

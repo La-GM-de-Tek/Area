@@ -1,20 +1,25 @@
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import LanguageSwitcher from "../../components/LanguageSwitcher";
 
 export default function RegisterPage() {
+  const { t } = useTranslation();
+
   return (
     <main className="auth">
-      <h1>Register</h1>
+      <LanguageSwitcher />
+      <h1>{t("auth.register")}</h1>
       <form>
         <label>
-          Username <input name="username" autoComplete="username" />
+          {t("auth.username")} <input name="username" autoComplete="username" />
         </label>
         <label>
-          Password <input name="password" type="password" autoComplete="new-password" />
+          {t("auth.password")} <input name="password" type="password" autoComplete="new-password" />
         </label>
-        <button type="submit">Create account</button>
+        <button type="submit">{t("auth.createAccount")}</button>
       </form>
       <p>
-        Already registered? <Link to="/login">Log in</Link>
+        {t("auth.alreadyRegistered")} <Link to="/login">{t("auth.login")}</Link>
       </p>
     </main>
   );
