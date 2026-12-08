@@ -1,0 +1,5 @@
+**/bin/
+**/obj/
+Area.Tests/
+Dockerfile
+.dockerignore
