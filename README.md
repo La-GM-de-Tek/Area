@@ -55,7 +55,7 @@ docker compose up --build # server on http://localhost:8080, PostgreSQL on local
 ```shde Core, mais jamais l'inverse.
 docker compose up -d db # only the database
 cd server
-export ConnectionStrings__Default="Host=localhost;Port=5432;Database=area;Username=area;Password=<POSTGRES_PASSWORD from .env>"
+set -a && . ../.env && set +a # same POSTGRES_* variables as docker compose
 dotnet run --project Area.Server # http://localhost:8080
 ```
 

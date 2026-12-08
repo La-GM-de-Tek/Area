@@ -28,7 +28,10 @@ public class AboutEndpointTests(AboutEndpointTests.Factory factory) : IClassFixt
 
     public sealed class Factory : WebApplicationFactory<Program>
     {
-        protected override void ConfigureWebHost(IWebHostBuilder builder) =>
-            builder.UseSetting("ConnectionStrings:Default", "Host=localhost;Database=area_tests");
+        protected override void ConfigureWebHost(IWebHostBuilder builder) => builder
+            .UseSetting("POSTGRES_HOST", "localhost")
+            .UseSetting("POSTGRES_DB", "area_tests")
+            .UseSetting("POSTGRES_USER", "area")
+            .UseSetting("POSTGRES_PASSWORD", "area");
     }
 }
