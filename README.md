@@ -13,7 +13,7 @@ Example: _"when a PR is merged on GitHub, send a Discord message"_.
 > This is an **Epitech** project. Don't copy this code as is: it won't help you learn, and it will be flagged as cheating.
 
 > [!NOTE]
-> Work in progress (Milestone 1). Only the mobile skeleton and the CI exist so far.
+> Work in progress (Milestone 1). The back-end and mobile skeletons and the CI exist so far.
 
 ## Stack
 
@@ -30,12 +30,38 @@ Example: _"when a PR is merged on GitHub, send a Discord message"_.
 
 - [Node.js](https://nodejs.org/) 24
 - [Expo Go](https://expo.dev/go) on an Android phone
-- [.NET](https://dotnet.microsoft.com/) 10 and [Docker](https://www.docker.com/) _(once `server/` exists)_
+- [.NET](https://dotnet.microsoft.com/) 10 and [Docker](https://www.docker.com/)
 
 ### Environment
 
 ```sh
 cp .env.example .env # then fill in the values
+```
+
+### Docker
+
+```sh
+docker compose up --build # server on http://localhost:8080, PostgreSQL on localhost:5432
+```
+
+| Endpoint               | What                                               |
+| ---------------------- | -------------------------------------------------- |
+| `GET /about.json`      | Service catalog (`docs/schemas/about.schema.json`) |
+| `GET /health`          | `200` when the database is reachable               |
+| `GET /openapi/v1.json` | OpenAPI document                                   |
+
+### Back-end
+
+```shde Core, mais jamais l'inverse.
+docker compose up -d db # only the database
+cd server
+set -a && . ../.env && set +a # same POSTGRES_* variables as docker compose
+dotnet run --project Area.Server # http://localhost:8080
+```
+
+```sh
+dotnet test                         # unit + endpoint tests
+dotnet format --verify-no-changes   # style, as in CI
 ```
 
 ### Mobile

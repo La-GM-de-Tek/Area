@@ -1,0 +1,848 @@
+openapi: 3.1.0
+
+info:
+  title: AREA API
+  version: 0.1.0
+  summary: Contract between the AREA server and its clients.
+  description: |
+    Draft written before the server exists. When a route has to change, change it here first.
+
+    Conventions:
+    - Bodies are JSON with `camelCase` keys (`/about.json` has its own format,
+      see `docs/schemas/about.schema.json`).
+    - Identifiers are UUIDs. Dates are ISO 8601, in UTC.
+    - Every route needs `Authorization: Bearer <token>`, unless it declares `security: []`.
+    - Errors follow Problem Details (RFC 9457), served as `application/problem+json`.
+
+servers:
+  - url: http://localhost:8080
+    description: Local Docker Compose stack
+
+security:
+  - bearer: []
+
+tags:
+  - name: Auth
+    description: Account creation, login (password or OpenID Connect) and current session.
+  - name: Catalog
+    description: Services, Actions and REActions offered by the server.
+  - name: Connections
+    description: Services the user has connected to their account.
+  - name: Workflows
+    description: Workflows the user has created, with their triggers, conditions and reactions.
+  - name: Runs
+    description: Workflow runs, with their inputs, outputs and status.
+
+paths:
+  # ---------------------------------------------------------------------------
+  # Auth: local account
+  # ---------------------------------------------------------------------------
+  /auth/register:
+    post:
+      tags: [Auth]
+      operationId: register
+      summary: Create an account
+      description: |
+        The account cannot log in until it is confirmed. A confirmation token is sent
+        to the email address.
+
+        Rate limited (limits to be decided).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RegisterRequest" }
+      responses:
+        "201":
+          description: Account created, waiting for confirmation.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409":
+          description: Username or email already taken.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /auth/confirm:
+    post:
+      tags: [Auth]
+      operationId: confirmAccount
+      summary: Confirm an account
+      description: |
+        The confirmation email links to the web client, which sends the token here.
+        A token expires and works only once.
+
+        Rate limited (limits to be decided).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ConfirmRequest" }
+      responses:
+        "204":
+          description: Account confirmed.
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      operationId: login
+      summary: Log in with username and password
+      description: |
+        Rate limited (limits to be decided). A limit never locks an account permanently.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginRequest" }
+      responses:
+        "200":
+          description: Logged in.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401":
+          description: Wrong username or password. The answer does not say which one.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "403":
+          description: Account not confirmed. Only returned when the password is correct.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logout
+      summary: Revoke the current token
+      responses:
+        "204":
+          description: Logged out. The token no longer works.
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /auth/me:
+    get:
+      tags: [Auth]
+      operationId: getCurrentUser
+      summary: Get the logged-in user
+      responses:
+        "200":
+          description: The user owning the token.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  # ---------------------------------------------------------------------------
+  # Auth: OpenID Connect
+  #
+  # 1. The client creates a random code verifier and opens .../start with its challenge.
+  # 2. The user logs in at the provider, which calls .../callback on the server.
+  # 3. The server redirects to the client with a one-time login code.
+  # 4. The client sends that code and its verifier to /auth/oidc/exchange.
+  # ---------------------------------------------------------------------------
+  /auth/oidc/{provider}/start:
+    parameters:
+      - $ref: "#/components/parameters/Provider"
+    get:
+      tags: [Auth]
+      operationId: startOidcLogin
+      summary: Send the browser to the identity provider
+      description: |
+        Opened as a page (system browser on mobile), not called with `fetch`.
+        The server creates a `state` and its own PKCE verifier for the provider.
+        Both expire and work only once.
+
+        Rate limited (limits to be decided).
+      security: []
+      parameters:
+        - name: redirect_uri
+          in: query
+          required: true
+          description: >-
+            Where to come back in the client. Must exactly match an entry of the server's
+            allow list.
+          schema:
+            type: string
+            format: uri
+            examples: ["http://localhost:8081/auth/callback"]
+        - name: code_challenge
+          in: query
+          required: true
+          description: Base64url SHA-256 of the client's code verifier (PKCE, S256).
+          schema:
+            type: string
+            pattern: "^[A-Za-z0-9_-]{43}$"
+      responses:
+        "302":
+          description: Redirect to the identity provider.
+          headers:
+            Location:
+              required: true
+              schema: { type: string, format: uri }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /auth/oidc/{provider}/callback:
+    parameters:
+      - $ref: "#/components/parameters/Provider"
+    get:
+      tags: [Auth]
+      operationId: handleOidcCallback
+      summary: Receive the identity provider's answer
+      description: |
+        Called by the identity provider only, never by the clients.
+
+        To be decided: how an external identity is linked to a local account.
+
+        Rate limited (limits to be decided).
+      security: []
+      parameters:
+        - name: state
+          in: query
+          required: true
+          schema: { type: string }
+        - name: code
+          in: query
+          description: Authorization code from the provider. Absent when `error` is present.
+          schema: { type: string }
+        - name: error
+          in: query
+          description: Set by the provider when the login failed or was refused.
+          schema: { type: string }
+      responses:
+        "302":
+          description: >-
+            Redirect to the client's `redirect_uri`, with `code` (one-time login code)
+            on success or `error` on failure.
+          headers:
+            Location:
+              required: true
+              schema: { type: string, format: uri }
+        "400":
+          description: >-
+            Unknown, expired or already used `state` (unsolicited or replayed callback).
+            No redirect happens.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /auth/oidc/exchange:
+    post:
+      tags: [Auth]
+      operationId: exchangeOidcCode
+      summary: Trade a one-time login code for a session
+      description: |
+        Keeps the session token out of URLs. An intercepted login code is useless
+        without the code verifier. The code expires and works only once.
+
+        Rate limited (limits to be decided).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OidcExchangeRequest" }
+      responses:
+        "200":
+          description: Logged in.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  
+  /connections:
+    get:
+      tags: [Connections]
+      operationId: listConnections
+      summary: List the services the user has connected
+      responses:
+        "200":
+          description: The user's connections.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Connection" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    
+  /connections/{service}:
+    parameters:
+      - $ref: "#/components/parameters/Service"
+    delete:
+      tags: [Connections]
+      operationId: disconnectService
+      summary: Disconnect a service from the user's account
+      description: The server destroys the tokens it stored for this service.
+      responses:
+        "204":
+          description: Service disconnected.
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /connections/{service}/authorize:
+    parameters:
+      - $ref: "#/components/parameters/Service"
+    post:
+      tags: [Connections]
+      operationId: authorizeService
+      summary: Get the authorization URL for a service
+      description: |
+        The client opens the returned URL in a browser (system browser on mobile).
+        The user logs in and authorizes the server to access their account.
+        The service then calls the server's callback, which redirects to `redirectUri` with a one-time code.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AuthorizeConnectionRequest" }
+      responses:
+        "200":
+          description: Authorization URL for the service.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthorizeConnectionResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /connections/{service}/callback:
+    parameters:
+      - $ref: "#/components/parameters/Service"
+    get:
+      tags: [Connections]
+      operationId: handleServiceCallback
+      summary: Receive the service's answer
+      description: |
+        Called by the service only, never by the clients.
+
+        Rate limited (limits to be decided).
+      security: []
+      parameters:
+        - name: state
+          in: query
+          required: true
+          schema: { type: string }
+        - name: code
+          in: query
+          description: Authorization code from the service. Absent when `error` is present.
+          schema: { type: string }
+        - name: error
+          in: query
+          description: Set by the service when the authorization failed or was refused.
+          schema: { type: string }
+      responses:
+        "302":
+          description: >-
+            Redirect to the client's `redirectUri`, with `code` (one-time code)
+            on success or `error` on failure.
+          headers:
+            Location:
+              required: true
+              schema: { type: string, format: uri }
+        "400":
+          description: >-
+            Unknown, expired or already used `state` (unsolicited or replayed callback).
+            No redirect happens.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  
+  /connections/{service}/complete:
+    parameters:
+      - $ref: "#/components/parameters/Service"
+    post:
+      tags: [Connections]
+      operationId: completeServiceConnection
+      summary: Complete the connection to a service
+      description: |
+        The client sends the one-time code it received from the server's callback.
+        The server stores the tokens it needs to access the user's account.
+
+        Rate limited (limits to be decided).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code:
+                  type: string
+                  description: One-time code received from the server's callback.
+      responses:
+        "200":
+          description: Service connected.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Connection" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: Another user started this connection.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  
+  /workflows:
+    get:
+      tags: [Workflows]
+      operationId: listWorkflows
+      summary: List the user's workflows
+      responses:
+        "200":
+          description: The user's workflows.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Workflow" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [Workflows]
+      operationId: createWorkflow
+      summary: Create a new workflow
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Workflow" }
+      responses:
+        "201":
+          description: Workflow created.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Workflow" }
+        "400":
+          description: >-
+            The workflow is invalid: no reaction, or a `{{ ... }}` reference to something
+            that does not exist earlier in the workflow.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ValidationProblem" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /workflows/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Workflow ID.
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [Workflows]
+      operationId: getWorkflow
+      summary: Get a workflow by ID
+      responses:
+        "200":
+          description: The workflow.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Workflow" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [Workflows]
+      operationId: updateWorkflow
+      summary: Update a workflow by ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Workflow" }
+      responses:
+        "200":
+          description: Workflow updated.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Workflow" }
+        "400":
+          description: >-
+            The workflow is invalid: no reaction, or a `{{ ... }}` reference to something
+            that does not exist earlier in the workflow.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ValidationProblem" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Workflows]
+      operationId: patchWorkflow
+      summary: Enable or disable a workflow
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled: { type: boolean }
+      responses:
+        "200":
+          description: Workflow updated.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Workflow" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [Workflows]
+      operationId: deleteWorkflow
+      summary: Delete a workflow by ID
+      responses:
+        "204":
+          description: Workflow deleted.
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /runs:
+    parameters:
+      - name: workflowId
+        in: query
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Runs]
+      operationId: listRuns
+      summary: List the user's workflow runs
+      responses:
+        "200":
+          description: The user's workflow runs.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Run" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    
+  /runs/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Run ID.
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [Runs]
+      operationId: getRun
+      summary: Get a workflow run by ID
+      responses:
+        "200":
+          description: The workflow run.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Run" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  
+  /runs/{id}/replay:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Run ID.
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [Runs]
+      operationId: replayRun
+      summary: Replay a dead run
+      description: >-
+        The same run goes back to `pending`. Nodes that already succeeded are skipped
+        and their outputs reused.
+      responses:
+        "202":
+          description: Replay accepted. The run executes later.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Run" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Only a `dead` run can be replayed.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+  
+  /about.json:
+    get:
+      tags: [Catalog]
+      operationId: getAbout
+      summary: Get the service catalog
+      description: >-
+        Services, Actions and REActions with their parameters, so that clients
+        never hard-code them.
+      security: []
+      responses:
+        "200":
+          description: Server information.
+          content:
+            application/json:
+              schema: { $ref: "schemas/about.schema.json" }
+
+components:
+  # ---------------------------------------------------------------------------
+  # Shared by every group
+  # ---------------------------------------------------------------------------
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      description: Token returned by login or by the OIDC exchange. Opaque to clients.
+
+  responses:
+    BadRequest:
+      description: The request is invalid.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ValidationProblem" }
+    Unauthorized:
+      description: Missing, invalid or expired token.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    NotFound:
+      description: The resource does not exist.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    TooManyRequests:
+      description: Rate limit exceeded.
+      headers:
+        Retry-After:
+          required: true
+          description: Seconds to wait before trying again.
+          schema: { type: integer, minimum: 1 }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+
+  parameters:
+    Provider:
+      name: provider
+      in: path
+      required: true
+      description: >-
+        OpenID Connect identity provider. GitHub's OAuth login is not OpenID Connect.
+      schema:
+        type: string
+        examples: [google]
+
+    Service:
+      name: service
+      in: path
+      required: true
+      description: >-
+        Service name, as listed in `/about.json`.
+      schema:
+        type: string
+        examples: [github]
+
+  schemas:
+    Connection:
+      type: object
+      required: [service, connectedAt]
+      properties:
+        service: { type: string }
+        connectedAt: { type: string, format: date-time }
+    
+    Problem:
+      type: object
+      required: [title, status]
+      properties:
+        type: { type: string, format: uri-reference }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string, format: uri-reference }
+
+    ValidationProblem:
+      allOf:
+        - $ref: "#/components/schemas/Problem"
+        - type: object
+          properties:
+            errors:
+              description: Messages for each invalid field.
+              type: object
+              additionalProperties:
+                type: array
+                items: { type: string }
+    
+    AuthorizeConnectionRequest:
+      type: object
+      required: [redirectUri]
+      properties:
+        redirectUri:
+          type: string
+          format: uri
+          description: >-
+            Where to come back in the client. Must exactly match an entry of the server's
+            allow list.
+    
+    AuthorizeConnectionResponse:
+      type: object
+      required: [authorizationUrl]
+      properties:
+        authorizationUrl:
+          type: string
+          format: uri
+          description: >-
+            Open this URL in a browser (system browser on mobile). The user logs in and authorizes the server to access their account. The service then calls the server's callback, which redirects to `redirectUri` with a one-time code.
+
+    # -------------------------------------------------------------------------
+    # Auth
+    # -------------------------------------------------------------------------
+    RegisterRequest:
+      type: object
+      required: [username, email, password]
+      properties:
+        username: { type: string, minLength: 3, maxLength: 32 }
+        email: { type: string, format: email }
+        password:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 128
+          writeOnly: true
+
+    ConfirmRequest:
+      type: object
+      required: [token]
+      properties:
+        token: { type: string, minLength: 1 }
+
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string, minLength: 1 }
+        password: { type: string, format: password, minLength: 1, writeOnly: true }
+
+    OidcExchangeRequest:
+      type: object
+      required: [code, codeVerifier]
+      properties:
+        code: { type: string, minLength: 1 }
+        codeVerifier:
+          type: string
+          pattern: "^[A-Za-z0-9._~-]{43,128}$"
+
+    Session:
+      type: object
+      required: [token, expiresAt]
+      properties:
+        token: { type: string }
+        expiresAt: { type: string, format: date-time }
+
+    User:
+      type: object
+      required: [id, username, email]
+      properties:
+        id: { type: string, format: uuid }
+        username: { type: string }
+        email: { type: string, format: email }
+
+    Node:
+      type: object
+      required: [id, type, params]
+      properties:
+        id: { type: string, examples: [node_1] }
+        type: { type: string, examples: [discord.send_message] }
+        params: { type: object, additionalProperties: true }
+
+    Trigger:
+      type: object
+      required: [type, params]
+      properties:
+        type: { type: string, examples: [github.new_issue] }
+        params: { type: object, additionalProperties: true }
+    
+    Condition:
+      type: object
+      required: [left, op]
+      properties:
+        left: { type: string, examples: ["{{ trigger.title }}"] }
+        op:
+          type: string
+          enum: [equals, contains, gt, lt, exists]
+          examples: [equals]
+        right: { type: string, examples: [bug] }
+    
+    Workflow:
+      type: object
+      description: >-
+        A workflow needs at least one reaction.
+      required: [id, name, enabled, trigger, main, then, else]
+      properties:
+        id: { type: string, format: uuid, readOnly: true }
+        name: { type: string }
+        enabled: { type: boolean }
+        trigger: { $ref: "#/components/schemas/Trigger" }
+        main:
+          type: array
+          items: { $ref: "#/components/schemas/Node" }
+        condition: { $ref: "#/components/schemas/Condition" }
+        then:
+          type: array
+          items: { $ref: "#/components/schemas/Node" }
+        else:
+          type: array
+          items: { $ref: "#/components/schemas/Node" }
+
+    NodeRun:
+      type: object
+      required: [id, nodeId, status, outputs]
+      properties:
+        id: { type: string, format: uuid }
+        nodeId: { type: string }
+        status:
+          type: string
+          enum: [pending, running, succeeded, failed, retrying, dead]
+        outputs:
+          type: object
+          additionalProperties: true
+        error:
+          type: string
+          description: >-
+            Error message only present when the node failed.
+
+    Run:
+      type: object
+      required: [id, workflowId, status]
+      properties:
+        id: { type: string, format: uuid }
+        workflowId: { type: string, format: uuid }
+        status:
+          type: string
+          enum: [pending, running, succeeded, failed, retrying, dead]
+        startedAt: { type: string, format: date-time }
+        finishedAt: { type: string, format: date-time }
+        nodes:
+          type: array
+          items: { $ref: "#/components/schemas/NodeRun" }
