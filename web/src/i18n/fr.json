@@ -1,0 +1,42 @@
+{
+  "language": "Langue",
+  "common": {
+    "loading": "Chargement...",
+    "error": "Impossible de joindre le serveur."
+  },
+  "nav": {
+    "label": "Principale",
+    "workflows": "Workflows",
+    "services": "Services",
+    "runs": "Exécutions",
+    "logout": "Se déconnecter"
+  },
+  "auth": {
+    "login": "Se connecter",
+    "register": "S'inscrire",
+    "createAccount": "Créer un compte",
+    "username": "Nom d'utilisateur",
+    "password": "Mot de passe",
+    "external": "Se connecter avec un fournisseur externe",
+    "noAccount": "Pas de compte ?",
+    "alreadyRegistered": "Déjà inscrit ?"
+  },
+  "workflows": {
+    "title": "Workflows",
+    "new": "Nouveau workflow",
+    "empty": "Aucun workflow pour l'instant.",
+    "trigger": "Déclencheur",
+    "reactions": "Réactions",
+    "condition": "Condition",
+    "save": "Enregistrer"
+  },
+  "connections": {
+    "title": "Services",
+    "empty": "Aucun service disponible.",
+    "components": "{{actions}} actions, {{reactions}} réactions"
+  },
+  "runs": {
+    "title": "Exécutions",
+    "empty": "Aucune exécution pour l'instant."
+  }
+}
