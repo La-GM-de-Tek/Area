@@ -1,5 +1,9 @@
 {
   "language": "Langue",
+  "common": {
+    "loading": "Chargement...",
+    "error": "Impossible de joindre le serveur."
+  },
   "nav": {
     "label": "Principale",
     "workflows": "Workflows",
@@ -28,7 +32,8 @@
   },
   "connections": {
     "title": "Services",
-    "empty": "Aucun service connecté pour l'instant."
+    "empty": "Aucun service disponible.",
+    "components": "{{actions}} actions, {{reactions}} réactions"
   },
   "runs": {
     "title": "Exécutions",

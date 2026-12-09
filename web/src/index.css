@@ -140,6 +140,30 @@ section {
   border-radius: var(--radius);
 }
 
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cards li {
+  padding: 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.cards h2 {
+  text-transform: capitalize;
+}
+
+.cards p {
+  margin: 0.25rem 0 0;
+}
+
 .auth {
   display: grid;
   gap: 1rem;

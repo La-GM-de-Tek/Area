@@ -1,5 +1,9 @@
 {
   "language": "Language",
+  "common": {
+    "loading": "Loading...",
+    "error": "Could not reach the server."
+  },
   "nav": {
     "label": "Main",
     "workflows": "Workflows",
@@ -28,7 +32,8 @@
   },
   "connections": {
     "title": "Services",
-    "empty": "No service connected yet."
+    "empty": "No service available.",
+    "components": "{{actions}} actions, {{reactions}} reactions"
   },
   "runs": {
     "title": "Runs",
