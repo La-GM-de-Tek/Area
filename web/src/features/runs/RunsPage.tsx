@@ -5,8 +5,8 @@ export default function RunsPage() {
 
   return (
     <>
-      <h1>{t("runs.title")}</h1>
-      <p>{t("runs.empty")}</p>
+      <h1 className="mb-6 text-3xl font-bold">{t("runs.title")}</h1>
+      <p className="text-zinc-600">{t("runs.empty")}</p>
     </>
   );
 }

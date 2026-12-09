@@ -8,6 +8,7 @@ export default function LanguageSwitcher() {
       aria-label={t("language")}
       value={i18n.resolvedLanguage}
       onChange={(e) => i18n.changeLanguage(e.target.value)}
+      className="rounded-lg border border-zinc-400 bg-white px-2 py-1"
     >
       <option value="en">English</option>
       <option value="fr">Français</option>
