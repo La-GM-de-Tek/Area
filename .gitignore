@@ -5,6 +5,7 @@
 !README.md
 !LICENSE.md
 !CONTRIBUTING.md
+!docs/**/*.md
 
 # .NET build output
 bin/
