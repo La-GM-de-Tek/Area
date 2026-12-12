@@ -3,3 +3,4 @@
 Area.Tests/
 Dockerfile
 .dockerignore
+**/.env
