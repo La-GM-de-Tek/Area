@@ -10,3 +10,7 @@
 # .NET build output
 bin/
 obj/
+
+# Résultats de tests et couverture
+coverage/
+TestResults/
