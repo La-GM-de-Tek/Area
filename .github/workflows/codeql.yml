@@ -1,0 +1,52 @@
+name: CodeQL
+
+# Analyse statique de sécurité du C# (server/), du TypeScript (web/, mobile/) et des workflows GitHub Actions.
+# Les alertes apparaissent dans l'onglet Security > Code scanning du dépôt.
+
+on:
+  pull_request:
+
+  push:
+    branches: [main, dev]
+
+  # Chaque lundi : les nouvelles règles CodeQL s'appliquent aussi au code qui ne bouge plus.
+  schedule:
+    - cron: "17 6 * * 1"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  analyze:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        # build-mode none : pas besoin de compiler (ni d'installer .NET 10) pour analyser le C#.
+        language: [csharp, javascript-typescript, actions]
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+
+      - name: Initialiser CodeQL
+        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          queries: security-extended
+
+      - name: Analyser
+        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          category: /language:${{ matrix.language }}

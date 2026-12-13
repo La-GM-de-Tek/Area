@@ -25,6 +25,14 @@ env:
 
   EXPO_DOCTOR_VERSION: "1.21.8"
 
+  JAVA_VERSION: "17"
+
+  COMMITLINT_VERSION: "21.3.0"
+
+  # Seuil de couverture (en %) des projets .NET listés dans COVERAGE_PACKAGES (Area.Core contient le moteur).
+  COVERAGE_MIN: "60"
+  COVERAGE_PACKAGES: "Area.Core"
+
   SERVER_URL: "http://localhost:8080"
   WEB_URL: "http://localhost:8081"
 
@@ -58,12 +66,16 @@ jobs:
           filters: |
             server:
               - 'server/**'
+              - 'docs/openapi.yaml'
+              - 'scripts/ci/check-coverage.sh'
               - '.github/workflows/ci.yml'
             web:
               - 'web/**'
+              - 'docs/openapi.yaml'
               - '.github/workflows/ci.yml'
             mobile:
               - 'mobile/**'
+              - 'scripts/ci/build-apk.sh'
               - '.github/workflows/ci.yml'
 
       - name: Décider quels jobs lancer
@@ -96,12 +108,36 @@ jobs:
       - name: Vérifier .env.example
         run: bash scripts/ci/check-env-example.sh
 
+  commits:
+    name: Convention de commit (commitlint)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Récupérer le code (historique complet)
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        with:
+          fetch-depth: 0
+
+      - name: Installer Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Vérifier les messages de commit et le titre de la PR
+        env:
+          FROM: ${{ github.event.pull_request.base.sha }}
+          TO: ${{ github.event.pull_request.head.sha }}
+          # Passé par variable d'environnement : le titre n'est jamais interprété par le shell.
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: bash scripts/ci/check-commits.sh
+
   server:
     name: Back-end (.NET)
     needs: changes
     if: needs.changes.outputs.server == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     defaults:
       run:
@@ -124,8 +160,14 @@ jobs:
       - name: Vérifier le formatage et le style
         run: dotnet format --verify-no-changes --no-restore
 
-      - name: Lancer les tests unitaires
-        run: dotnet test --no-build --configuration Release --verbosity normal
+      # Les tests d'intégration démarrent un vrai Postgres (Testcontainers, Docker est fourni par le runner).
+      - name: Lancer les tests (unitaires + intégration Postgres) avec couverture
+        run: >-
+          dotnet test --no-build --configuration Release --verbosity normal
+          --collect:"XPlat Code Coverage" --results-directory coverage
+
+      - name: Vérifier la couverture minimale
+        run: bash ../scripts/ci/check-coverage.sh server/coverage
 
   web:
     name: Web (React + Vite)
@@ -156,8 +198,14 @@ jobs:
       - name: Vérifier les types (tsc)
         run: npx --no-install tsc -b
 
+      - name: Tests de composants et d'accessibilité (Vitest)
+        run: npx --no-install vitest run
+
       - name: Build de production (vite build)
         run: npx --no-install vite build
+
+      - name: Dépendances vulnérables (npm audit)
+        run: npm audit --audit-level=high
 
   mobile:
     name: Mobile (Expo)
@@ -188,8 +236,56 @@ jobs:
       - name: Vérifier les types (tsc)
         run: npx --no-install tsc --noEmit
 
+      - name: Tests de composants (Jest)
+        run: npx --no-install jest --ci
+
       - name: Vérifier la config Expo (expo-doctor)
         run: npx --yes "expo-doctor@${EXPO_DOCTOR_VERSION}"
+
+      - name: Dépendances vulnérables (npm audit)
+        run: npm audit --audit-level=high
+
+  mobile-apk:
+    name: Mobile (APK Android)
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+
+      - name: Installer Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Installer Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      # Met en cache Gradle et ses dépendances entre deux runs.
+      - name: Configurer Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Installer les dépendances
+        working-directory: mobile
+        run: npm ci
+
+      - name: Construire l'APK (expo prebuild + Gradle)
+        run: bash scripts/ci/build-apk.sh "$RUNNER_TEMP/client.apk"
+
+      - name: Publier l'APK comme artefact du run
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: client-apk
+          path: ${{ runner.temp }}/client.apk
+          retention-days: 7
+          if-no-files-found: error
 
   compose:
     name: Docker Compose (exigences du sujet)
@@ -216,8 +312,14 @@ jobs:
       - name: Démarrer la pile (docker compose up)
         run: docker compose up -d
 
+      - name: Vérifier l'ordre de démarrage (healthcheck Postgres, build mobile avant le web)
+        run: bash scripts/ci/check-compose-order.sh
+
       - name: Tester les points d'accès du sujet
         run: bash scripts/ci/check-compose-stack.sh
+
+      - name: Smoke test de l'API (inscription, connexion, services)
+        run: bash scripts/ci/check-api-smoke.sh
 
       - name: Afficher les logs des conteneurs (en cas d'échec)
         if: failure()
@@ -231,7 +333,7 @@ jobs:
     name: CI OK
 
     if: always()
-    needs: [changes, secrets, server, web, mobile, compose]
+    needs: [changes, commits, secrets, server, web, mobile, mobile-apk, compose]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
