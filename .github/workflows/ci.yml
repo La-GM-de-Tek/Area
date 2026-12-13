@@ -420,7 +420,19 @@ jobs:
     name: CI OK
 
     if: always()
-    needs: [changes, adr, commits, secrets, server, web, e2e, mobile, mobile-apk, compose]
+    needs:
+      [
+        changes,
+        adr,
+        commits,
+        secrets,
+        server,
+        web,
+        e2e,
+        mobile,
+        mobile-apk,
+        compose,
+      ]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

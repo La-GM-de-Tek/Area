@@ -2,7 +2,14 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 // Dans un vrai navigateur, axe vérifie aussi le contraste des couleurs (impossible dans jsdom avec Vitest).
-const pages = ["/login", "/register", "/workflows", "/workflows/new", "/connections", "/runs"];
+const pages = [
+  "/login",
+  "/register",
+  "/workflows",
+  "/workflows/new",
+  "/connections",
+  "/runs",
+];
 
 for (const path of pages) {
   test(`${path} respecte WCAG 2.1 AA (axe)`, async ({ page }) => {
@@ -13,8 +20,11 @@ for (const path of pages) {
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();
 
-    expect(violations.map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(" ")).join(", ")})`)).toEqual(
-      [],
-    );
+    expect(
+      violations.map(
+        (v) =>
+          `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(" ")).join(", ")})`,
+      ),
+    ).toEqual([]);
   });
 }

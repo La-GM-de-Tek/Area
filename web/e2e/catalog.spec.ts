@@ -1,15 +1,25 @@
 import { expect, test } from "@playwright/test";
 
-test("la page Services affiche le catalogue renvoyé par le serveur", async ({ page }) => {
+test("la page Services affiche le catalogue renvoyé par le serveur", async ({
+  page,
+}) => {
   await page.goto("/connections");
 
-  await expect(page.getByRole("heading", { level: 1, name: "Services" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Services" }),
+  ).toBeVisible();
   // Données réelles : web → nginx (/api) → serveur → /about.json.
-  await expect(page.getByRole("heading", { level: 2, name: "timer" })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2, name: "weather" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 2, name: "timer" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 2, name: "weather" }),
+  ).toBeVisible();
 });
 
-test("la navigation principale mène aux pages de l'application", async ({ page }) => {
+test("la navigation principale mène aux pages de l'application", async ({
+  page,
+}) => {
   await page.goto("/");
   await expect(page).toHaveURL(/\/workflows$/);
 
@@ -17,7 +27,9 @@ test("la navigation principale mène aux pages de l'application", async ({ page 
   await nav.getByRole("link", { name: "Services" }).click();
   await expect(page).toHaveURL(/\/connections$/);
   await nav.getByRole("link", { name: "Runs" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Runs" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Runs" }),
+  ).toBeVisible();
 
   await page.getByRole("link", { name: "Workflows" }).click();
   await page.getByRole("link", { name: "New workflow" }).click();
@@ -30,5 +42,7 @@ test("l'interface passe en français", async ({ page }) => {
   await page.getByRole("combobox", { name: "Language" }).selectOption("fr");
 
   await expect(page.locator("html")).toHaveAttribute("lang", "fr");
-  await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("Log in");
+  await expect(page.getByRole("heading", { level: 1 })).not.toHaveText(
+    "Log in",
+  );
 });
