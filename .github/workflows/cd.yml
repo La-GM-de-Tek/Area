@@ -1,6 +1,7 @@
 name: CD
 
-# Sur main : images Docker du serveur et du web publiées sur GHCR (tag = SHA du commit, plus latest).
+# Sur main : images Docker du serveur et du web publiées sur GHCR (tag = SHA du commit, plus latest),
+# seulement si Trivy n'y trouve aucune vulnérabilité HIGH ou CRITICAL corrigeable.
 # Sur un tag v* (ex. v1.2.0) : images taguées 1.2.0 et 1.2, et APK Android attaché à la GitHub Release.
 
 on:
@@ -20,6 +21,9 @@ concurrency:
 env:
   NODE_VERSION: "24"
   JAVA_VERSION: "17"
+
+  TRIVY_VERSION: "0.76.2"
+  TRIVY_SHA256: "bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf"
 
 jobs:
   images:
@@ -70,7 +74,32 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
             type=raw,value=latest,enable={{is_default_branch}}
 
-      - name: Construire et publier l'image
+      # Construite d'abord en local (load) pour être scannée avant toute publication.
+      # Pas de cache entre runs et images de base re-téléchargées (pull) : les correctifs de sécurité
+      # de l'OS (apt/apk upgrade dans les Dockerfiles) sont toujours ceux du jour.
+      - name: Construire l'image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.context }}
+          build-contexts: ${{ matrix.build-contexts }}
+          pull: true
+          load: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+      - name: Installer Trivy
+        run: bash scripts/ci/install-trivy.sh
+
+      # --ignore-unfixed : on ne bloque que sur ce qu'une mise à jour de l'image de base ou d'un paquet corrige.
+      - name: Scanner l'image (Trivy)
+        env:
+          IMAGE: ${{ fromJSON(steps.meta.outputs.json).tags[0] }}
+        run: >-
+          trivy image --exit-code 1 --ignore-unfixed --severity HIGH,CRITICAL
+          --scanners vuln --no-progress --skip-version-check "$IMAGE"
+
+      # Même build, servi par le cache local du builder : rien n'est recompilé.
+      - name: Publier l'image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: ${{ matrix.context }}
@@ -78,8 +107,6 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=${{ matrix.image }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
 
   apk-release:
     name: APK sur la GitHub Release

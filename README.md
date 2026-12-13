@@ -60,8 +60,8 @@ dotnet run --project Area.Server # http://localhost:8080
 ```
 
 ```sh
-dotnet test                                    # all tests; integration tests start Postgres in Docker
-dotnet test --filter "Category!=Integration"  # without Docker
+dotnet test                                                 # all tests: Integration starts Postgres in Docker, Live calls real APIs
+dotnet test --filter "Category!=Integration&Category!=Live"  # offline, without Docker
 dotnet format --verify-no-changes              # style, as in CI
 ```
 

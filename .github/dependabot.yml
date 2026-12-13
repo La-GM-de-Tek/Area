@@ -1,0 +1,77 @@
+# Mises à jour automatiques des dépendances et des actions (CI_CD.md, P2).
+# Les PR visent dev, comme celles de l'équipe, et leurs titres suivent Conventional Commits (chore(deps): …).
+# Les alertes de sécurité (Dependabot security updates) ne dépendent pas de ce fichier et restent actives.
+
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: nuget
+    directory: /server
+    target-branch: dev
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      nuget:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /web
+    target-branch: dev
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      web:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /mobile
+    target-branch: dev
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: chore
+      include: scope
+    # Les versions d'Expo, React Native et React sont fixées par le SDK Expo : les monter à la main
+    # avec « npx expo install --fix » (sinon expo-doctor échoue). Le reste est groupé.
+    ignore:
+      - dependency-name: "expo"
+      - dependency-name: "expo-*"
+      - dependency-name: "jest-expo"
+      - dependency-name: "eslint-config-expo"
+      - dependency-name: "react"
+      - dependency-name: "react-native"
+      - dependency-name: "@types/react"
+    groups:
+      mobile:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directories: [/server, /web]
+    target-branch: dev
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: chore
+      include: scope
