@@ -13,7 +13,13 @@ Example: _"when a PR is merged on GitHub, send a Discord message"_.
 > This is an **Epitech** project. Don't copy this code as is: it won't help you learn, and it will be flagged as cheating.
 
 > [!NOTE]
-> Work in progress (Milestone 1). The back-end and mobile skeletons and the CI exist so far.
+> Work in progress. The back-end, web and mobile skeletons, the service catalog and the CI exist so far.
+
+## How it works
+
+- The server holds all the logic and exposes a REST API, specified in [docs/openapi.yaml](docs/openapi.yaml). The web and mobile clients only call it.
+- `GET /about.json` lists the available services with their Actions and REActions.
+- A user links services and builds workflows: one Action triggers one or more REActions. The workflow engine and the hooks are not implemented yet, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Stack
 
@@ -41,7 +47,7 @@ cp .env.example .env # then fill in the values
 ### Docker
 
 ```sh
-docker compose up --build # server on http://localhost:8080, PostgreSQL on localhost:5432
+docker compose up --build # web on http://localhost:8081, server on http://localhost:8080, PostgreSQL on localhost:5432
 ```
 
 | Endpoint               | What                                               |
@@ -52,7 +58,9 @@ docker compose up --build # server on http://localhost:8080, PostgreSQL on local
 
 ### Back-end
 
-```shde Core, mais jamais l'inverse.
+See [server/README.md](server/README.md).
+
+```sh
 docker compose up -d db # only the database
 cd server
 set -a && . ../.env && set +a # same POSTGRES_* variables as docker compose
@@ -62,6 +70,16 @@ dotnet run --project Area.Server # http://localhost:8080
 ```sh
 dotnet test                         # unit + endpoint tests
 dotnet format --verify-no-changes   # style, as in CI
+```
+
+### Web
+
+See [web/README.md](web/README.md).
+
+```sh
+cd web
+npm ci
+npm run dev # http://localhost:8081
 ```
 
 ### Mobile
@@ -76,6 +94,12 @@ npm start # scan the QR code with Expo Go
 npm run lint      # ESLint
 npm run typecheck # TypeScript
 ```
+
+## Documentation
+
+- [ARCHITECTURE.md](ARCHITECTURE.md): architecture
+- [docs/adr/ADR.md](docs/adr/ADR.md): architecture decision records
+- [HOWTOCONTRIBUTE.md](HOWTOCONTRIBUTE.md): add a Service, an Action, a REAction or a workflow node
 
 ## Team
 
