@@ -59,7 +59,7 @@ Relationnel pour les users, workflows et exécutions, avec `jsonb` pour les para
 | Discord |   ✅   | Message posté, Envoyer message                              |
 | Gmail   |   ✅   | Mail reçu, Envoyer mail                                     |
 | YouTube |   ✅   | Vidéo ajoutée, Ajouter commentaire                          |
-| Météo   |   —    | Prévision de pluie (service simple)                         |
+| Météo   |   —    | Prévision de pluie, Température sous un seuil               |
 | Timer   |   —    | Tout les jours à, Date atteinte (pour tester les workflows) |
 
 Il faut `A + R >= 10` au total (pour 4 membres) et au moins 2 composants par service.
