@@ -15,6 +15,8 @@ export default defineConfig({
   preview: { port: 8081, proxy },
   test: {
     environment: "jsdom",
+    // Les tests Playwright (e2e/) tournent dans un vrai navigateur, pas dans Vitest.
+    include: ["src/**/*.test.{ts,tsx}"],
     setupFiles: ["./src/test/setup.ts"],
   },
 });
