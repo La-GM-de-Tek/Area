@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
@@ -20,12 +19,15 @@
 
   <ItemGroup>
     <!-- Contrat versionné, comparé aux routes réellement exposées (OpenApiContractTests). -->
-    <None Include="..\..\docs\openapi.yaml" Link="Contract\openapi.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None
+      Include="..\..\docs\openapi.yaml"
+      Link="Contract\openapi.yaml"
+      CopyToOutputDirectory="PreserveNewest"
+    />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Area.Core\Area.Core.csproj" />
     <ProjectReference Include="..\Area.Server\Area.Server.csproj" />
   </ItemGroup>
-
 </Project>

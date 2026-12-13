@@ -13,7 +13,10 @@ describe("LanguageSwitcher", () => {
   it("passe l'interface en français et met à jour <html lang>", async () => {
     renderWithProviders(<LanguageSwitcher />);
 
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Language" }), "fr");
+    await userEvent.selectOptions(
+      screen.getByRole("combobox", { name: "Language" }),
+      "fr",
+    );
 
     expect(i18n.resolvedLanguage).toBe("fr");
     expect(document.documentElement.lang).toBe("fr");

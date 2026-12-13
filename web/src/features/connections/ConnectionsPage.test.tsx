@@ -8,7 +8,10 @@ import ConnectionsPage from "./ConnectionsPage";
 vi.mock("../../api/client", async () => {
   const { default: createClient } = await import("openapi-fetch");
   return {
-    api: createClient({ baseUrl: "http://localhost/api", fetch: (request) => globalThis.fetch(request) }),
+    api: createClient({
+      baseUrl: "http://localhost/api",
+      fetch: (request) => globalThis.fetch(request),
+    }),
   };
 });
 
@@ -46,7 +49,9 @@ describe("ConnectionsPage", () => {
     mockFetch(Response.json(about));
     renderWithProviders(<ConnectionsPage />);
 
-    expect(await screen.findByRole("heading", { level: 2, name: "timer" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "timer" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("2 actions, 0 reactions")).toBeInTheDocument();
   });
 
@@ -54,7 +59,9 @@ describe("ConnectionsPage", () => {
     mockFetch(new Response(null, { status: 503 }));
     renderWithProviders(<ConnectionsPage />);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Could not reach the server.");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Could not reach the server.",
+    );
   });
 
   it("n'a pas de violation d'accessibilité détectable", async () => {
