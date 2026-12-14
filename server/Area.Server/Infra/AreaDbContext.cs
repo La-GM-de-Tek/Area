@@ -17,6 +17,8 @@ public sealed class AreaDbContext : DbContext
 	public DbSet<TriggerEventEntity> TriggerEvents => Set<TriggerEventEntity>();
 	public DbSet<RunEntity> Runs => Set<RunEntity>();
 	public DbSet<NodeRunEntity> NodeRuns => Set<NodeRunEntity>();
+	public DbSet<ServiceConnection> ServiceConnections => Set<ServiceConnection>();
+	public DbSet<ConnectionRequest> ConnectionRequests => Set<ConnectionRequest>();
 
 	public AreaDbContext(DbContextOptions<AreaDbContext> options)
 	: base(options)

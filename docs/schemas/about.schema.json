@@ -47,6 +47,11 @@
           "type": "string",
           "minLength": 1
         },
+        "auth": {
+          "description": "« oauth2 » si l'utilisateur doit d'abord connecter le service (routes /connections), « none » sinon.",
+          "type": "string",
+          "enum": ["none", "oauth2"]
+        },
         "actions": {
           "description": "Déclencheurs proposés par ce service (peut être vide).",
           "type": "array",

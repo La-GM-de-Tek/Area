@@ -16,6 +16,7 @@ public sealed class FakeGoogle : HttpMessageHandler
 
 	private const string AuthorizationEndpoint = "https://accounts.google.com/o/oauth2/v2/auth";
 	private const string TokenEndpoint = "https://oauth2.googleapis.com/token";
+	private const string RevocationEndpoint = "https://oauth2.googleapis.com/revoke";
 	private const string JwksUri = "https://www.googleapis.com/oauth2/v3/certs";
 
 	public sealed record GoogleUser(string Subject, string Email, bool EmailVerified = true);
@@ -31,6 +32,16 @@ public sealed class FakeGoogle : HttpMessageHandler
 	};
 
 	private readonly ConcurrentDictionary<string, Grant> _grants = new ConcurrentDictionary<string, Grant>();
+
+	private readonly ConcurrentDictionary<string, ConnectionGrant> _connectionGrants =
+		new ConcurrentDictionary<string, ConnectionGrant>();
+
+	private readonly ConcurrentDictionary<string, bool> _refreshTokens = new ConcurrentDictionary<string, bool>();
+
+	private int _issued;
+
+	/// <summary>Tokens received on the revocation endpoint.</summary>
+	public ConcurrentQueue<string> Revoked { get; } = new ConcurrentQueue<string>();
 
 	public FakeGoogle(string clientId, string clientSecret)
 	{
@@ -53,6 +64,29 @@ public sealed class FakeGoogle : HttpMessageHandler
 		return (query["state"]!, code);
 	}
 
+	/// <summary>
+	/// The user consents to a service connection (no OpenID Connect). <paramref name="grantedScopes"/> null grants
+	/// every scope asked.
+	/// </summary>
+	public (string State, string Code) AuthorizeConnection(Uri authorizationRequest, string[]? grantedScopes = null)
+	{
+		Assert.Equal(AuthorizationEndpoint, authorizationRequest.GetLeftPart(UriPartial.Path));
+		Dictionary<string, StringValues> query = QueryHelpers.ParseQuery(authorizationRequest.Query);
+		Assert.Equal(_clientId, query["client_id"]);
+		Assert.Equal("code", query["response_type"]);
+		Assert.Equal("S256", query["code_challenge_method"]);
+
+		string code = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
+		_connectionGrants[code] = new ConnectionGrant(
+			query["code_challenge"]!,
+			query["redirect_uri"]!,
+			grantedScopes ?? query["scope"].ToString().Split(' '));
+		return (query["state"]!, code);
+	}
+
+	/// <summary>The user removes the app's access from their Google account.</summary>
+	public void RevokeOnGoogleSide(string refreshToken) => _refreshTokens.TryRemove(refreshToken, out _);
+
 	protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
 	{
 		string url = request.RequestUri!.GetLeftPart(UriPartial.Path);
@@ -65,6 +99,7 @@ public sealed class FakeGoogle : HttpMessageHandler
 				keys = new[] { PublicJwk(_key) }
 			}),
 			TokenEndpoint when request.Method == HttpMethod.Post => await TokenAsync(request, ct),
+			RevocationEndpoint when request.Method == HttpMethod.Post => await RevokeAsync(request, ct),
 			_ => new HttpResponseMessage(HttpStatusCode.NotFound),
 		};
 	}
@@ -84,6 +119,44 @@ public sealed class FakeGoogle : HttpMessageHandler
 	private async Task<HttpResponseMessage> TokenAsync(HttpRequestMessage request, CancellationToken ct)
 	{
 		Dictionary<string, StringValues> form = QueryHelpers.ParseQuery(await request.Content!.ReadAsStringAsync(ct));
+
+		if (form["client_id"] != _clientId || form["client_secret"] != _clientSecret)
+		{
+			return Json(new
+			{
+				error = "invalid_client"
+			}, HttpStatusCode.Unauthorized);
+		}
+
+		if (form["grant_type"] == "refresh_token")
+		{
+			return _refreshTokens.ContainsKey(form["refresh_token"].ToString())
+				? Json(new
+				{
+					access_token = $"gmail-access-{Interlocked.Increment(ref _issued)}",
+					token_type = "Bearer",
+					expires_in = 3599,
+				})
+				: Json(new
+				{
+					error = "invalid_grant"
+				}, HttpStatusCode.BadRequest);
+		}
+
+		if (RedeemConnection(form) is ConnectionGrant connection)
+		{
+			int n = Interlocked.Increment(ref _issued);
+			string refreshToken = $"gmail-refresh-{n}";
+			_refreshTokens[refreshToken] = true;
+			return Json(new
+			{
+				access_token = $"gmail-access-{n}",
+				refresh_token = refreshToken,
+				token_type = "Bearer",
+				expires_in = 3599,
+				scope = string.Join(' ', connection.Scopes),
+			});
+		}
 
 		if (Redeem(form) is not Grant grant)
 		{
@@ -115,6 +188,28 @@ public sealed class FakeGoogle : HttpMessageHandler
 
 		byte[] verifier = Encoding.ASCII.GetBytes(form["code_verifier"].ToString());
 		return Base64UrlEncoder.Encode(SHA256.HashData(verifier)) == grant.CodeChallenge ? grant : null;
+	}
+
+	private ConnectionGrant? RedeemConnection(Dictionary<string, StringValues> form)
+	{
+		if (form["grant_type"] != "authorization_code" ||
+			!_connectionGrants.TryRemove(form["code"].ToString(), out ConnectionGrant? grant) ||
+			form["redirect_uri"] != grant.RedirectUri)
+		{
+			return null;
+		}
+
+		byte[] verifier = Encoding.ASCII.GetBytes(form["code_verifier"].ToString());
+		return Base64UrlEncoder.Encode(SHA256.HashData(verifier)) == grant.CodeChallenge ? grant : null;
+	}
+
+	private async Task<HttpResponseMessage> RevokeAsync(HttpRequestMessage request, CancellationToken ct)
+	{
+		Dictionary<string, StringValues> form = QueryHelpers.ParseQuery(await request.Content!.ReadAsStringAsync(ct));
+		string token = form["token"].ToString();
+		Revoked.Enqueue(token);
+		_refreshTokens.TryRemove(token, out _);
+		return new HttpResponseMessage(HttpStatusCode.OK);
 	}
 
 	private string IdToken(Grant grant)
@@ -164,6 +259,8 @@ public sealed class FakeGoogle : HttpMessageHandler
 		{
 			Content = JsonContent.Create(body)
 		};
+
+	private sealed record ConnectionGrant(string CodeChallenge, string RedirectUri, string[] Scopes);
 
 	private sealed record Grant(
 			GoogleUser User, string Nonce, string CodeChallenge, string RedirectUri, IdTokenTweaks Tweaks);

@@ -101,7 +101,18 @@
     "empty": "Aucun service disponible.",
     "components": "{{actions}} actions, {{reactions}} réactions",
     "actions": "Actions",
-    "reactions": "REActions"
+    "reactions": "REActions",
+    "connect": "Connecter",
+    "connectService": "Connecter {{service}}",
+    "disconnect": "Déconnecter",
+    "disconnectService": "Déconnecter {{service}}",
+    "connectedSince": "Connecté depuis le {{date}}",
+    "connecting": "Connexion du service…",
+    "back": "Retour aux services",
+    "errors": {
+      "access_denied": "La connexion a été annulée sur le service.",
+      "failed": "Le service n'a pas pu être connecté. Réessayez."
+    }
   },
   "runs": {
     "title": "Exécutions",

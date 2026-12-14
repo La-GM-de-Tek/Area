@@ -22,6 +22,79 @@ namespace Area.Server.Infra.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Area.Server.Infra.Entities.ConnectionRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("CodeExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("code_expires_at");
+
+                    b.Property<byte[]>("CodeHash")
+                        .HasColumnType("bytea")
+                        .HasColumnName("code_hash");
+
+                    b.Property<string>("CodeVerifier")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("code_verifier");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("RedirectUri")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("redirect_uri");
+
+                    b.Property<string>("Service")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("service");
+
+                    b.Property<string>("ServiceCode")
+                        .HasColumnType("text")
+                        .HasColumnName("service_code");
+
+                    b.Property<DateTimeOffset?>("StateConsumedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("state_consumed_at");
+
+                    b.Property<byte[]>("StateHash")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("state_hash");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_connection_requests");
+
+                    b.HasIndex("CodeHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_connection_requests_code_hash");
+
+                    b.HasIndex("StateHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_connection_requests_state_hash");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_connection_requests_user_id");
+
+                    b.ToTable("connection_requests", (string)null);
+                });
+
             modelBuilder.Entity("Area.Server.Infra.Entities.EmailConfirmation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -298,6 +371,60 @@ namespace Area.Server.Infra.Migrations
                     b.ToTable("runs", (string)null);
                 });
 
+            modelBuilder.Entity("Area.Server.Infra.Entities.ServiceConnection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AccessToken")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("access_token");
+
+                    b.Property<DateTimeOffset?>("AccessTokenExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("access_token_expires_at");
+
+                    b.Property<DateTimeOffset>("ConnectedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("connected_at");
+
+                    b.Property<string>("RefreshToken")
+                        .HasColumnType("text")
+                        .HasColumnName("refresh_token");
+
+                    b.Property<string>("Scopes")
+                        .IsRequired()
+                        .HasMaxLength(1024)
+                        .HasColumnType("character varying(1024)")
+                        .HasColumnName("scopes");
+
+                    b.Property<string>("Service")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("service");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_service_connections");
+
+                    b.HasIndex("UserId", "Service")
+                        .IsUnique()
+                        .HasDatabaseName("ix_service_connections_user_id_service");
+
+                    b.ToTable("service_connections", (string)null);
+                });
+
             modelBuilder.Entity("Area.Server.Infra.Entities.Session", b =>
                 {
                     b.Property<Guid>("Id")
@@ -549,6 +676,16 @@ namespace Area.Server.Infra.Migrations
                     b.ToTable("workflows", (string)null);
                 });
 
+            modelBuilder.Entity("Area.Server.Infra.Entities.ConnectionRequest", b =>
+                {
+                    b.HasOne("Area.Server.Infra.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_connection_requests_users_user_id");
+                });
+
             modelBuilder.Entity("Area.Server.Infra.Entities.EmailConfirmation", b =>
                 {
                     b.HasOne("Area.Server.Infra.Entities.User", "User")
@@ -608,6 +745,16 @@ namespace Area.Server.Infra.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_runs_workflows_workflow_id");
+                });
+
+            modelBuilder.Entity("Area.Server.Infra.Entities.ServiceConnection", b =>
+                {
+                    b.HasOne("Area.Server.Infra.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_service_connections_users_user_id");
                 });
 
             modelBuilder.Entity("Area.Server.Infra.Entities.Session", b =>

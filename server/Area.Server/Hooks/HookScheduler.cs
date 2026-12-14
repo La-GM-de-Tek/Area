@@ -1,6 +1,7 @@
 using Area.Core.Connectors;
 using Area.Core.Engine;
 using Area.Server.Engine;
+using Area.Server.Features.Connections;
 using Area.Server.Infra;
 using Area.Server.Infra.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -58,8 +59,16 @@ public sealed partial class HookScheduler(
             }
 
             var trigger = registry.FindTrigger(workflow.TriggerType) ?? throw new InvalidOperationException($"Unknown trigger '{workflow.TriggerType}'.");
-            var result = await trigger.PollAsync(new TriggerContext(workflow.TriggerParams, workflow.TriggerCursor, null), ct);
+            var connector = registry.ConnectorOf(workflow.TriggerType)!;
+            var token = connector.Auth == AuthKind.OAuth2
+                ? await scope.ServiceProvider.GetRequiredService<ConnectionTokens>().GetAccessTokenAsync(workflow.UserId, connector.Id, ct)
+                : null;
+            var result = await trigger.PollAsync(new TriggerContext(workflow.TriggerParams, workflow.TriggerCursor, token), ct);
             await SaveAsync(db, workflow, result, ct);
+        }
+        catch (ConnectionRequiredException ex)
+        {
+            LogNotConnected(logger, workflowId, ex.ConnectorId);
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
@@ -135,6 +144,9 @@ public sealed partial class HookScheduler(
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "An event of workflow {WorkflowId} was recorded meanwhile, the poll is retried on the next tick.")]
     private static partial void LogAlreadyRecorded(ILogger logger, Guid workflowId);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "Workflow {WorkflowId} is not polled: its owner has not connected '{Service}'.")]
+    private static partial void LogNotConnected(ILogger logger, Guid workflowId, string service);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Count} new run(s) queued for workflow {WorkflowId}.")]
     private static partial void LogRunsCreated(ILogger logger, int count, Guid workflowId);

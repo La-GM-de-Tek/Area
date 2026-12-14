@@ -18,6 +18,8 @@ A service is registered in `Program.cs` with `AddConnector<T>()` and then appear
 | `GET, POST /workflows` | List or create workflows (AREA) |
 | `GET, PUT, PATCH, DELETE /workflows/{id}` | Read, replace, enable/disable or delete a workflow |
 | `GET /runs?workflowId=`, `GET /runs/{id}` | Workflow runs, with the outputs of each node |
+| `GET /connections`, `DELETE /connections/{service}` | Services the user connected (OAuth2), disconnect one |
+| `POST /connections/{service}/authorize`, `GET .../callback`, `POST .../complete` | Connect a service: consent URL, service callback, one-time code exchange (`Features/Connections/`) |
 | `GET /health` | `200` when the database is reachable |
 | `GET /openapi/v1.json` | OpenAPI document |
 | `/auth/...` | Register, confirm, login, logout, current user, OpenID Connect login (`Features/Auth/`) |
@@ -37,7 +39,7 @@ set -a && . ../.env && set +a        # variables from .env
 dotnet run --project Area.Server     # http://localhost:8080
 ```
 
-The server reads `POSTGRES_HOST`, `POSTGRES_PORT` (default `5432`), `POSTGRES_DB`, `POSTGRES_USER` and `POSTGRES_PASSWORD`, and optionally `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (see [.env.example](../.env.example)). Confirmation emails are sent through `SMTP_HOST` and `SMTP_PORT` (default Gmail, port `587`, STARTTLS) with `SMTP_USER` and `SMTP_PASSWORD` (see the [main README](../README.md#confirmation-emails)); with `SMTP_USER` empty, they are printed in the logs instead (`Infra/Email/LogEmailSender.cs`). The `Auth` section of `appsettings.json` holds the public URLs, the allow list of OpenID Connect redirect URIs and the lifetimes; `RateLimiting:Auth` holds the limits.
+The server reads `POSTGRES_HOST`, `POSTGRES_PORT` (default `5432`), `POSTGRES_DB`, `POSTGRES_USER` and `POSTGRES_PASSWORD`, `TOKEN_ENCRYPTION_KEY` (32 bytes in base64, encrypts the stored third-party tokens with AES-256-GCM, `Infra/Crypto/`), and optionally `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` for the Google login and the Gmail service (see [.env.example](../.env.example)). Confirmation emails are sent through `SMTP_HOST` and `SMTP_PORT` (default Gmail, port `587`, STARTTLS) with `SMTP_USER` and `SMTP_PASSWORD` (see the [main README](../README.md#confirmation-emails)); with `SMTP_USER` empty, they are printed in the logs instead (`Infra/Email/LogEmailSender.cs`). The `Auth` section of `appsettings.json` holds the public URLs, the allow list of OpenID Connect redirect URIs and the lifetimes; `RateLimiting:Auth` holds the limits.
 
 Migrations are applied at startup. To add one after changing an entity:
 

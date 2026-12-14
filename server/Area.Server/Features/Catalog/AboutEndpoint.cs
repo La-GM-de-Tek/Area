@@ -31,6 +31,7 @@ public static class AboutEndpoint
     private static ServiceDto ToDto(IConnector connector) =>
         new(
             connector.Id,
+            connector.Auth == AuthKind.OAuth2 ? "oauth2" : "none",
             [.. connector.Triggers.Select(t => ToDto(t.Id, t.Description, t.Params, t.Outputs))],
             [.. connector.Reactions.Select(r => ToDto(r.Id, r.Description, r.Params, r.Outputs))]);
 
@@ -50,7 +51,8 @@ public sealed record ServerInfo(
     [property: JsonPropertyName("current_time")] long CurrentTime,
     IReadOnlyList<ServiceDto> Services);
 
-public sealed record ServiceDto(string Name, IReadOnlyList<ComponentDto> Actions, IReadOnlyList<ComponentDto> Reactions);
+/// <param name="Auth"><c>oauth2</c> when the user must connect the service (<c>/connections</c>) before using it, else <c>none</c>.</param>
+public sealed record ServiceDto(string Name, string Auth, IReadOnlyList<ComponentDto> Actions, IReadOnlyList<ComponentDto> Reactions);
 
 public sealed record ComponentDto(
     string Name,

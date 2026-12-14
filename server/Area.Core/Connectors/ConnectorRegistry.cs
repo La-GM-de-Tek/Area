@@ -23,6 +23,9 @@ public sealed class ConnectorRegistry
 
     public IConnector? Find(string id) => _byId.GetValueOrDefault(id);
 
+    /// <summary>The connector of a <c>connector.component</c> type, e.g. <c>gmail</c> for <c>gmail.send_mail</c>.</summary>
+    public IConnector? ConnectorOf(string type) => Split(type).Connector;
+
     public ITrigger? FindTrigger(string type) => Split(type) is ({ } connector, var id) ? connector.Triggers.FirstOrDefault(t => t.Id == id) : null;
 
     public IReaction? FindReaction(string type) => Split(type) is ({ } connector, var id) ? connector.Reactions.FirstOrDefault(r => r.Id == id) : null;

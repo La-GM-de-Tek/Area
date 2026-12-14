@@ -101,7 +101,18 @@
     "empty": "No service available.",
     "components": "{{actions}} actions, {{reactions}} reactions",
     "actions": "Actions",
-    "reactions": "REActions"
+    "reactions": "REActions",
+    "connect": "Connect",
+    "connectService": "Connect {{service}}",
+    "disconnect": "Disconnect",
+    "disconnectService": "Disconnect {{service}}",
+    "connectedSince": "Connected since {{date}}",
+    "connecting": "Connecting the service…",
+    "back": "Back to services",
+    "errors": {
+      "access_denied": "The connection was cancelled at the service.",
+      "failed": "The service could not be connected. Try again."
+    }
   },
   "runs": {
     "title": "Runs",

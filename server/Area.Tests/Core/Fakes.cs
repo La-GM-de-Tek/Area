@@ -25,10 +25,11 @@ public static class Fakes
         values.ToDictionary(v => v.Name, v => v.Value);
 }
 
-public sealed class FakeConnector(string id, IReadOnlyList<ITrigger> triggers, IReadOnlyList<IReaction> reactions) : IConnector
+public sealed class FakeConnector(
+    string id, IReadOnlyList<ITrigger> triggers, IReadOnlyList<IReaction> reactions, AuthKind auth = AuthKind.None) : IConnector
 {
     public string Id => id;
-    public AuthKind Auth => AuthKind.None;
+    public AuthKind Auth => auth;
     public IReadOnlyList<ITrigger> Triggers => triggers;
     public IReadOnlyList<IReaction> Reactions => reactions;
 }
