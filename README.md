@@ -44,6 +44,8 @@ Example: _"when a PR is merged on GitHub, send a Discord message"_.
 cp .env.example .env # then fill in the values
 ```
 
+The team's shared Google and SMTP credentials are stored encrypted in the repository: see [docs/secrets-sharing.md](docs/secrets-sharing.md) (in French) to get access.
+
 ### Docker
 
 ```sh

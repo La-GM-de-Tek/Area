@@ -82,8 +82,18 @@ docker compose logs --no-color | grep -E 'pw-canary|key-canary'
 
 Résultat attendu : aucune ligne.
 
+## 6. Partage des secrets dans l'équipe
+
+Les identifiants communs sont chiffrés avec SOPS et age dans `secrets.enc.env`. Procédure et justification : [secrets-sharing.md](secrets-sharing.md).
+
+```sh
+grep -E '^(GOOGLE|SMTP)' secrets.enc.env
+```
+
+Résultat attendu : toutes les valeurs commencent par `ENC[AES256_GCM,`.
+
 ## À maintenir jusqu'au rendu final
 
 - Chaque nouveau secret (identifiants OAuth, etc.) va dans `.env.example`, avec une description et une valeur sans danger, et arrive par `environment:` dans `docker-compose.yml`.
 - `TOKEN_ENCRYPTION_KEY=change-me-base64-32-bytes` n'est pas une clé valide. Quand SEC-CRYPTO la lira, remplacer l'exemple par une clé valide sans valeur réelle, sinon le point 3 ne démarrera plus.
-- Refaire les 5 vérifications avant le rendu final.
+- Refaire les 6 vérifications avant le rendu final.
