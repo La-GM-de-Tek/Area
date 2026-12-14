@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Area.Core.Connectors;
 using Area.Core.Workflows;
 using Area.Server.Features.Auth;
 using Area.Server.Infra;
@@ -45,10 +46,12 @@ public static class WorkflowEndpoints
         ClaimsPrincipal user,
         AreaDbContext db,
         WorkflowValidator validator,
+        ConnectorRegistry registry,
         TimeProvider time,
         CancellationToken ct)
     {
-        if (!TryParse(input, validator, out var workflow, out var errors))
+        if (!TryParse(input, validator, out var workflow, out var errors) ||
+            (errors = await MissingConnectionsAsync(workflow, user.UserId(), db, registry, ct)).Count > 0)
         {
             return TypedResults.ValidationProblem(errors);
         }
@@ -77,10 +80,12 @@ public static class WorkflowEndpoints
         ClaimsPrincipal user,
         AreaDbContext db,
         WorkflowValidator validator,
+        ConnectorRegistry registry,
         TimeProvider time,
         CancellationToken ct)
     {
-        if (!TryParse(input, validator, out var workflow, out var errors))
+        if (!TryParse(input, validator, out var workflow, out var errors) ||
+            (errors = await MissingConnectionsAsync(workflow, user.UserId(), db, registry, ct)).Count > 0)
         {
             return TypedResults.ValidationProblem(errors);
         }
@@ -139,6 +144,41 @@ public static class WorkflowEndpoints
         var query = tracked ? db.Workflows : db.Workflows.AsNoTracking();
         var userId = user.UserId();
         return query.Include(w => w.Nodes).FirstOrDefaultAsync(w => w.Id == id && w.UserId == userId, ct);
+    }
+
+    // Saving a workflow whose OAuth2 services are not connected would only fail later, in the background.
+    private static async Task<Dictionary<string, string[]>> MissingConnectionsAsync(
+        Workflow workflow, Guid userId, AreaDbContext db, ConnectorRegistry registry, CancellationToken ct)
+    {
+        IEnumerable<(string Path, string Type)> components =
+        [
+            ("trigger.type", workflow.Trigger.Type),
+            .. workflow.Main.Select((n, i) => ($"{Branches.Main}[{i}].type", n.Type)),
+            .. workflow.Then.Select((n, i) => ($"{Branches.Then}[{i}].type", n.Type)),
+            .. workflow.Else.Select((n, i) => ($"{Branches.Else}[{i}].type", n.Type)),
+        ];
+        var needed = components
+            .Select(c => (c.Path, Connector: registry.ConnectorOf(c.Type)))
+            .Where(c => c.Connector?.Auth == AuthKind.OAuth2)
+            .ToList();
+
+        var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
+        if (needed.Count == 0)
+        {
+            return errors;
+        }
+
+        var connected = await db.ServiceConnections
+            .Where(c => c.UserId == userId)
+            .Select(c => c.Service)
+            .ToListAsync(ct);
+
+        foreach (var (path, connector) in needed.Where(n => !connected.Contains(n.Connector!.Id)))
+        {
+            errors[path] = [ConnectionRequiredException.NotConnected(connector!.Id).Message];
+        }
+
+        return errors;
     }
 
     private static bool TryParse(

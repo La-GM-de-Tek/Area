@@ -15,10 +15,19 @@ public sealed class WorkflowEngine(ConnectorRegistry registry)
 {
     private static readonly IReadOnlyDictionary<string, string> NoOutputs = new Dictionary<string, string>();
 
+    public Task<RunResult> RunAsync(
+        Workflow workflow,
+        IReadOnlyDictionary<string, string> triggerOutputs,
+        Guid runId,
+        CancellationToken ct) =>
+        RunAsync(workflow, triggerOutputs, runId, NoAccessTokens.Instance, ct);
+
+    /// <param name="tokens">Access tokens of the workflow owner, for the reactions of OAuth2 services.</param>
     public async Task<RunResult> RunAsync(
         Workflow workflow,
         IReadOnlyDictionary<string, string> triggerOutputs,
         Guid runId,
+        IAccessTokenSource tokens,
         CancellationToken ct)
     {
         var values = new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal)
@@ -27,7 +36,7 @@ public sealed class WorkflowEngine(ConnectorRegistry registry)
         };
         var results = new List<NodeResult> { new(Workflow.TriggerId, true, triggerOutputs, null) };
 
-        if (!await RunChainAsync(workflow.Main, values, results, runId, ct) || workflow.Condition is null)
+        if (!await RunChainAsync(workflow.Main, values, results, runId, tokens, ct) || workflow.Condition is null)
         {
             return new RunResult(results);
         }
@@ -36,7 +45,7 @@ public sealed class WorkflowEngine(ConnectorRegistry registry)
         var outputs = new Dictionary<string, string> { ["result"] = matched ? "true" : "false" };
         results.Add(new NodeResult(Workflow.ConditionId, true, outputs, null));
 
-        await RunChainAsync(matched ? workflow.Then : workflow.Else, values, results, runId, ct);
+        await RunChainAsync(matched ? workflow.Then : workflow.Else, values, results, runId, tokens, ct);
         return new RunResult(results);
     }
 
@@ -45,11 +54,12 @@ public sealed class WorkflowEngine(ConnectorRegistry registry)
         Dictionary<string, IReadOnlyDictionary<string, string>> values,
         List<NodeResult> results,
         Guid runId,
+        IAccessTokenSource tokens,
         CancellationToken ct)
     {
         foreach (var node in chain)
         {
-            var result = await RunNodeAsync(node, values, runId, ct);
+            var result = await RunNodeAsync(node, values, runId, tokens, ct);
             results.Add(result);
             if (!result.Succeeded)
             {
@@ -66,6 +76,7 @@ public sealed class WorkflowEngine(ConnectorRegistry registry)
         ReactionNode node,
         IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> values,
         Guid runId,
+        IAccessTokenSource tokens,
         CancellationToken ct)
     {
         var reaction = registry.FindReaction(node.Type);
@@ -76,7 +87,9 @@ public sealed class WorkflowEngine(ConnectorRegistry registry)
 
         try
         {
-            var context = new ReactionContext(Template.Render(node.Params, values), null, $"{runId}:{node.Id}");
+            var connector = registry.ConnectorOf(node.Type)!;
+            var token = connector.Auth == AuthKind.OAuth2 ? await tokens.GetAsync(connector.Id, ct) : null;
+            var context = new ReactionContext(Template.Render(node.Params, values), token, $"{runId}:{node.Id}");
             var output = await reaction.ExecuteAsync(context, ct);
             return new NodeResult(node.Id, true, output.Values, null);
         }

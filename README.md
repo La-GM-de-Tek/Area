@@ -85,6 +85,17 @@ Off until `GOOGLE_CLIENT_ID` is set: the "Continue with Google" button then gets
 
 Only the `openid email profile` scopes are asked: no Google verification needed. How a Google account is matched to a local account: [ADR 4](docs/adr/ADR.md#4--external-identities-linked-to-local-accounts-by-verified-email).
 
+### Gmail service
+
+Uses the same Google client as the login. On the **Services** page, **Connect gmail** asks the user for read and send access to their mailbox; the tokens are stored encrypted with `TOKEN_ENCRYPTION_KEY` (generate one with `openssl rand -base64 32`). On the same Google project:
+
+1. **APIs & Services → Library**: enable the **Gmail API**.
+2. **Clients → your client**: add a second **Authorized redirect URI** (exactly):
+   `http://localhost:8080/connections/gmail/callback`
+3. **Google Auth Platform → Data access → Add or remove scopes**: add `.../auth/gmail.readonly` and `.../auth/gmail.send`.
+
+These are restricted scopes: while the app is in _Testing_ they work for the test users without Google verification, and Google shows them an "unverified app" warning. A refresh token in _Testing_ expires after 7 days: connect Gmail again then.
+
 ### Back-end
 
 See [server/README.md](server/README.md).

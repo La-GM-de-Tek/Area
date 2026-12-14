@@ -356,7 +356,7 @@ paths:
       description: |
         Called by the service only, never by the clients.
 
-        Rate limited (limits to be decided).
+        Rate limited.
       security: []
       parameters:
         - name: state
@@ -374,8 +374,9 @@ paths:
       responses:
         "302":
           description: >-
-            Redirect to the client's `redirectUri`, with `code` (one-time code)
-            on success or `error` on failure.
+            Redirect to the client's `redirectUri`, with `code` (one-time code, valid 60 seconds)
+            on success or `error` on failure: `access_denied` (the user refused) or
+            `connection_failed`.
           headers:
             Location:
               required: true
@@ -399,9 +400,10 @@ paths:
       summary: Complete the connection to a service
       description: |
         The client sends the one-time code it received from the server's callback.
-        The server stores the tokens it needs to access the user's account.
+        The server redeems it at the service and stores the tokens, encrypted, to access the user's account.
+        Connecting a service again replaces its tokens.
 
-        Rate limited (limits to be decided).
+        Rate limited.
       requestBody:
         required: true
         content:
@@ -419,7 +421,13 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Connection" }
-        "400": { $ref: "#/components/responses/BadRequest" }
+        "400":
+          description: >-
+            Unknown, expired or already used code (`errors.code`), permissions not all granted
+            (`errors.scope`, nothing is stored), or the service refused the authorization.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ValidationProblem" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403":
           description: Another user started this connection.

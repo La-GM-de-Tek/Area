@@ -1,5 +1,6 @@
 using Area.Core.Engine;
 using Area.Server.Engine;
+using Area.Server.Features.Connections;
 using Area.Server.Infra;
 using Area.Server.Infra.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -57,7 +58,8 @@ public sealed partial class RunWorker(
             return true;
         }
 
-        var result = await engine.RunAsync(workflow.ToWorkflow(), triggerEvent.Outputs, run.Id, ct);
+        var tokens = scope.ServiceProvider.GetRequiredService<ConnectionTokens>().For(workflow.UserId);
+        var result = await engine.RunAsync(workflow.ToWorkflow(), triggerEvent.Outputs, run.Id, tokens, ct);
 
         run.Nodes.AddRange(result.Nodes.Select((node, position) => new NodeRunEntity
         {

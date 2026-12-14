@@ -1,6 +1,5 @@
 using Area.Tests.Features.Auth;
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 
@@ -179,31 +178,5 @@ public class WorkflowEndpointTests
 		Assert.Equal(HttpStatusCode.OK, stillThere.StatusCode);
 	}
 
-	private async Task<HttpClient> SignedInClientAsync()
-	{
-		HttpClient client = _factory.CreateApiClient();
-		(string username, string email) = PasswordAuthTests.NewAccount();
-		const string password = "correct horse battery";
-
-		(await client.PostAsJsonAsync("/auth/register", new
-		{
-			username,
-			email,
-			password
-		})).Dispose();
-		(await client.PostAsJsonAsync("/auth/confirm", new
-		{
-			token = _factory.Mailbox.LastTokenFor(email)
-		})).Dispose();
-		using HttpResponseMessage login = await client.PostAsJsonAsync("/auth/login", new
-		{
-			username,
-			password
-		});
-		login.EnsureSuccessStatusCode();
-		string token = (await login.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString()!;
-
-		client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-		return client;
-	}
+	private Task<HttpClient> SignedInClientAsync() => _factory.SignedInClientAsync();
 }

@@ -5,6 +5,8 @@ import LoginPage from "./features/auth/LoginPage";
 import { OIDC_CALLBACK_PATH } from "./features/auth/oidc";
 import OidcCallbackPage from "./features/auth/OidcCallbackPage";
 import RegisterPage from "./features/auth/RegisterPage";
+import ConnectionCallbackPage from "./features/connections/ConnectionCallbackPage";
+import { CONNECTION_CALLBACK_PATH } from "./features/connections/connections";
 import ConnectionsPage from "./features/connections/ConnectionsPage";
 import RunsPage from "./features/runs/RunsPage";
 import WorkflowBuilderPage from "./features/workflows/WorkflowBuilderPage";
@@ -23,6 +25,7 @@ export default function App() {
         <Route path="/workflows/new" element={<WorkflowBuilderPage />} />
         <Route path="/workflows/:id" element={<WorkflowBuilderPage />} />
         <Route path="/connections" element={<ConnectionsPage />} />
+        <Route path={CONNECTION_CALLBACK_PATH} element={<ConnectionCallbackPage />} />
         <Route path="/runs" element={<RunsPage />} />
       </Route>
     </Routes>

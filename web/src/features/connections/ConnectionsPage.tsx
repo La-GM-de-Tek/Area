@@ -1,5 +1,9 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { type Component, humanize, useCatalog } from "../catalog/useCatalog";
+import { api } from "../../api/client";
+import { errorTextClass, hintClass, primaryButtonClass, secondaryButtonClass } from "../../components/styles";
+import { type Component, humanize, type Service, useCatalog } from "../catalog/useCatalog";
+import { startConnection, useConnections } from "./connections";
 
 function ComponentList({ title, components }: { title: string; components: Component[] }) {
   if (components.length === 0) return null;
@@ -18,10 +22,61 @@ function ComponentList({ title, components }: { title: string; components: Compo
   );
 }
 
+function ConnectionControl({ service, connectedAt }: { service: Service; connectedAt: string | undefined }) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const connect = useMutation({ mutationFn: () => startConnection(service.name) });
+  const disconnect = useMutation({
+    mutationFn: async () => {
+      const { error } = await api.DELETE("/connections/{service}", { params: { path: { service: service.name } } });
+      if (error) throw error;
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["connections"] }),
+  });
+
+  return (
+    <div className="grid gap-2">
+      {connectedAt ? (
+        <>
+          <p className={hintClass}>
+            {t("connections.connectedSince", { date: new Date(connectedAt).toLocaleDateString() })}
+          </p>
+          <button
+            type="button"
+            className={secondaryButtonClass}
+            disabled={disconnect.isPending}
+            onClick={() => disconnect.mutate()}
+            aria-label={t("connections.disconnectService", { service: service.name })}
+          >
+            {t("connections.disconnect")}
+          </button>
+        </>
+      ) : (
+        <button
+          type="button"
+          className={primaryButtonClass}
+          disabled={connect.isPending}
+          onClick={() => connect.mutate()}
+          aria-label={t("connections.connectService", { service: service.name })}
+        >
+          {t("connections.connect")}
+        </button>
+      )}
+      {(connect.isError || disconnect.isError) && (
+        <p role="alert" className={errorTextClass}>
+          {t("common.error")}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export default function ConnectionsPage() {
   const { t } = useTranslation();
   const { data, isPending, isError } = useCatalog();
   const services = data?.server.services ?? [];
+  const connections = useConnections();
+  const connectedAt = (name: string) => connections.data?.find((c) => c.service === name)?.connectedAt;
 
   return (
     <>
@@ -46,6 +101,9 @@ export default function ConnectionsPage() {
                   })}
                 </p>
               </div>
+              {service.auth === "oauth2" && (
+                <ConnectionControl service={service} connectedAt={connectedAt(service.name)} />
+              )}
               <ComponentList title={t("connections.actions")} components={service.actions} />
               <ComponentList title={t("connections.reactions")} components={service.reactions} />
             </li>
