@@ -7,15 +7,10 @@ namespace Area.Server.Infra;
 public sealed class AreaDbContext : DbContext
 {
 	public DbSet<User> Users => Set<User>();
-
 	public DbSet<UserIdentity> UserIdentities => Set<UserIdentity>();
-
 	public DbSet<Session> Sessions => Set<Session>();
-
 	public DbSet<EmailConfirmation> EmailConfirmations => Set<EmailConfirmation>();
-
 	public DbSet<OidcLoginRequest> OidcLoginRequests => Set<OidcLoginRequest>();
-
 	public DbSet<OidcLoginCode> OidcLoginCodes => Set<OidcLoginCode>();
 
 	public AreaDbContext(DbContextOptions<AreaDbContext> options)
