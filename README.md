@@ -68,8 +68,9 @@ dotnet run --project Area.Server # http://localhost:8080
 ```
 
 ```sh
-dotnet test                         # unit + endpoint tests
-dotnet format --verify-no-changes   # style, as in CI
+dotnet test                                                 # all tests: Integration starts Postgres in Docker, Live calls real APIs
+dotnet test --filter "Category!=Integration&Category!=Live"  # offline, without Docker
+dotnet format --verify-no-changes              # style, as in CI
 ```
 
 ### Web
@@ -93,6 +94,7 @@ npm start # scan the QR code with Expo Go
 ```sh
 npm run lint      # ESLint
 npm run typecheck # TypeScript
+npm test          # Jest
 ```
 
 ## Documentation

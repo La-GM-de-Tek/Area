@@ -25,6 +25,17 @@ env:
 
   EXPO_DOCTOR_VERSION: "1.21.8"
 
+  JAVA_VERSION: "17"
+
+  COMMITLINT_VERSION: "21.3.0"
+
+  # Seuil de couverture (en %) des projets .NET listés dans COVERAGE_PACKAGES (Area.Core contient le moteur).
+  COVERAGE_MIN: "60"
+  COVERAGE_PACKAGES: "Area.Core"
+
+  # ENG-ADR : moins de 3 ADR (ou aucun sur le moteur) n'est qu'un avertissement avant cette date (S6).
+  ADR_DEADLINE: "2027-01-11"
+
   SERVER_URL: "http://localhost:8080"
   WEB_URL: "http://localhost:8081"
 
@@ -58,12 +69,16 @@ jobs:
           filters: |
             server:
               - 'server/**'
+              - 'docs/openapi.yaml'
+              - 'scripts/ci/check-coverage.sh'
               - '.github/workflows/ci.yml'
             web:
               - 'web/**'
+              - 'docs/openapi.yaml'
               - '.github/workflows/ci.yml'
             mobile:
               - 'mobile/**'
+              - 'scripts/ci/build-apk.sh'
               - '.github/workflows/ci.yml'
 
       - name: Décider quels jobs lancer
@@ -96,12 +111,48 @@ jobs:
       - name: Vérifier .env.example
         run: bash scripts/ci/check-env-example.sh
 
+  adr:
+    name: Décisions d'architecture (ADR)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+
+      - name: Vérifier docs/adr/
+        run: bash scripts/ci/check-adr.sh
+
+  commits:
+    name: Convention de commit (commitlint)
+    # Dependabot écrit des corps de commit trop longs pour commitlint ; ses titres sont déjà conformes.
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Récupérer le code (historique complet)
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        with:
+          fetch-depth: 0
+
+      - name: Installer Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Vérifier les messages de commit et le titre de la PR
+        env:
+          FROM: ${{ github.event.pull_request.base.sha }}
+          TO: ${{ github.event.pull_request.head.sha }}
+          # Passé par variable d'environnement : le titre n'est jamais interprété par le shell.
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: bash scripts/ci/check-commits.sh
+
   server:
     name: Back-end (.NET)
     needs: changes
     if: needs.changes.outputs.server == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     defaults:
       run:
@@ -118,14 +169,25 @@ jobs:
       - name: Restaurer les dépendances
         run: dotnet restore
 
+      - name: Paquets NuGet vulnérables
+        run: bash ../scripts/ci/check-dotnet-vulnerable.sh
+
       - name: Compiler (warnings = erreurs)
         run: dotnet build --no-restore --configuration Release -warnaserror
 
       - name: Vérifier le formatage et le style
         run: dotnet format --verify-no-changes --no-restore
 
-      - name: Lancer les tests unitaires
-        run: dotnet test --no-build --configuration Release --verbosity normal
+      # Les tests d'intégration démarrent un vrai Postgres (Testcontainers, Docker est fourni par le runner).
+      # Les tests Live (vraies API tierces) tournent seulement la nuit (nightly.yml).
+      - name: Lancer les tests (unitaires + intégration Postgres) avec couverture
+        run: >-
+          dotnet test --no-build --configuration Release --verbosity normal
+          --filter "Category!=Live"
+          --collect:"XPlat Code Coverage" --results-directory coverage
+
+      - name: Vérifier la couverture minimale
+        run: bash ../scripts/ci/check-coverage.sh server/coverage
 
   web:
     name: Web (React + Vite)
@@ -156,8 +218,81 @@ jobs:
       - name: Vérifier les types (tsc)
         run: npx --no-install tsc -b
 
+      - name: Tests de composants et d'accessibilité (Vitest)
+        run: npx --no-install vitest run
+
       - name: Build de production (vite build)
         run: npx --no-install vite build
+
+      - name: Dépendances vulnérables (npm audit)
+        run: npm audit --audit-level=high
+
+  e2e:
+    name: Parcours E2E (Playwright)
+    needs: changes
+    if: needs.changes.outputs.server == 'true' || needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+
+      - name: Créer .env à partir de .env.example
+        run: cp .env.example .env
+
+      # --no-deps pour le web : pas besoin du build de l'APK (client_mobile) pour tester l'interface.
+      - name: Démarrer la base, le serveur et le web
+        run: |
+          docker compose up -d --build --wait db server
+          docker compose up -d --build --no-deps web
+
+      - name: Installer Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Installer les dépendances
+        working-directory: web
+        run: npm ci
+
+      - name: Installer Chromium pour Playwright
+        working-directory: web
+        run: npx --no-install playwright install --with-deps chromium
+
+      - name: Attendre que le web relaie l'API
+        run: |
+          for _ in $(seq 60); do
+            curl -sf -o /dev/null "${WEB_URL}/api/about.json" && exit 0
+            sleep 3
+          done
+          echo "::error::${WEB_URL}/api/about.json ne répond pas."
+          exit 1
+
+      - name: Lancer les tests E2E
+        working-directory: web
+        env:
+          E2E_BASE_URL: ${{ env.WEB_URL }}
+        run: npx --no-install playwright test
+
+      - name: Publier le rapport Playwright (en cas d'échec)
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: |
+            web/playwright-report
+            web/test-results
+          retention-days: 7
+
+      - name: Afficher les logs des conteneurs (en cas d'échec)
+        if: failure()
+        run: docker compose logs --no-color --timestamps
+
+      - name: Arrêter la pile
+        if: always()
+        run: docker compose down -v --remove-orphans
 
   mobile:
     name: Mobile (Expo)
@@ -188,8 +323,56 @@ jobs:
       - name: Vérifier les types (tsc)
         run: npx --no-install tsc --noEmit
 
+      - name: Tests de composants (Jest)
+        run: npx --no-install jest --ci
+
       - name: Vérifier la config Expo (expo-doctor)
         run: npx --yes "expo-doctor@${EXPO_DOCTOR_VERSION}"
+
+      - name: Dépendances vulnérables (npm audit)
+        run: npm audit --audit-level=high
+
+  mobile-apk:
+    name: Mobile (APK Android)
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+
+      - name: Installer Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Installer Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      # Met en cache Gradle et ses dépendances entre deux runs.
+      - name: Configurer Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Installer les dépendances
+        working-directory: mobile
+        run: npm ci
+
+      - name: Construire l'APK (expo prebuild + Gradle)
+        run: bash scripts/ci/build-apk.sh "$RUNNER_TEMP/client.apk"
+
+      - name: Publier l'APK comme artefact du run
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: client-apk
+          path: ${{ runner.temp }}/client.apk
+          retention-days: 7
+          if-no-files-found: error
 
   compose:
     name: Docker Compose (exigences du sujet)
@@ -216,8 +399,14 @@ jobs:
       - name: Démarrer la pile (docker compose up)
         run: docker compose up -d
 
+      - name: Vérifier l'ordre de démarrage (healthcheck Postgres, build mobile avant le web)
+        run: bash scripts/ci/check-compose-order.sh
+
       - name: Tester les points d'accès du sujet
         run: bash scripts/ci/check-compose-stack.sh
+
+      - name: Smoke test de l'API (inscription, connexion, services)
+        run: bash scripts/ci/check-api-smoke.sh
 
       - name: Afficher les logs des conteneurs (en cas d'échec)
         if: failure()
@@ -231,7 +420,19 @@ jobs:
     name: CI OK
 
     if: always()
-    needs: [changes, secrets, server, web, mobile, compose]
+    needs:
+      [
+        changes,
+        adr,
+        commits,
+        secrets,
+        server,
+        web,
+        e2e,
+        mobile,
+        mobile-apk,
+        compose,
+      ]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
