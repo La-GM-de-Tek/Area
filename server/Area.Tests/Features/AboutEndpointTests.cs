@@ -1,6 +1,9 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace Area.Tests.Features;
 
@@ -32,6 +35,13 @@ public class AboutEndpointTests(AboutEndpointTests.Factory factory) : IClassFixt
             .UseSetting("POSTGRES_HOST", "localhost")
             .UseSetting("POSTGRES_DB", "area_tests")
             .UseSetting("POSTGRES_USER", "area")
-            .UseSetting("POSTGRES_PASSWORD", "area");
+            .UseSetting("POSTGRES_PASSWORD", "area")
+            .ConfigureTestServices(services =>
+            {
+                var background = services
+                    .Where(s => s.ServiceType == typeof(IHostedService) && s.ImplementationType?.Assembly == typeof(Program).Assembly)
+                    .ToList();
+                background.ForEach(s => services.Remove(s));
+            });
     }
 }
