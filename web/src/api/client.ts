@@ -1,4 +1,18 @@
-import createClient from "openapi-fetch";
+import createClient, { type Client, type Middleware } from "openapi-fetch";
+import { clearSession, getToken } from "../features/auth/session";
 import type { paths } from "./schema";
 
-export const api = createClient<paths>({ baseUrl: "/api" });
+const auth: Middleware = {
+  onRequest({ request }) {
+    const token: string | null = getToken();
+    if (token) request.headers.set("Authorization", `Bearer ${token}`);
+    return request;
+  },
+  onResponse({ response }) {
+    if (response.status === 401 && getToken()) clearSession();
+    return response;
+  },
+};
+
+export const api: Client<paths> = createClient<paths>({ baseUrl: "/api" });
+api.use(auth);

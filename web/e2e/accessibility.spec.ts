@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { signInAsE2eUser } from "./auth";
 
 // Dans un vrai navigateur, axe vérifie aussi le contraste des couleurs (impossible dans jsdom avec Vitest).
 const pages = [
@@ -13,6 +14,9 @@ const pages = [
 
 for (const path of pages) {
   test(`${path} respecte WCAG 2.1 AA (axe)`, async ({ page }) => {
+    if (path !== "/login" && path !== "/register") {
+      await signInAsE2eUser(page);
+    }
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 

@@ -17,6 +17,9 @@ A service is registered in `Program.cs` with `AddConnector<T>()` and then appear
 | `GET /about.json` | Service catalog, format `docs/schemas/about.schema.json` |
 | `GET /health` | `200` when the database is reachable |
 | `GET /openapi/v1.json` | OpenAPI document |
+| `/auth/...` | Register, confirm, login, logout, current user, OpenID Connect login (`Features/Auth/`) |
+
+Sessions are opaque bearer tokens: `Authorization: Bearer <token>`. Only their SHA-256 hash is stored. Protected routes use `.RequireAuthorization()` and read the user with `ClaimsPrincipal.UserId()`.
 
 ## Run
 
@@ -25,14 +28,22 @@ With Docker, from the repo root: see the [main README](../README.md#docker).
 Locally, with the [.NET 10 SDK](https://dotnet.microsoft.com/):
 
 ```sh
-docker compose up -d db              # from the repo root: only PostgreSQL
+docker compose up -d db              # from the repo root: PostgreSQL
 cd server
-set -a && . ../.env && set +a        # POSTGRES_* variables from .env
+set -a && . ../.env && set +a        # variables from .env
 dotnet run --project Area.Server     # http://localhost:8080
 ```
 
-The server reads `POSTGRES_HOST`, `POSTGRES_PORT` (default `5432`), `POSTGRES_DB`, `POSTGRES_USER` and `POSTGRES_PASSWORD` (see [.env.example](../.env.example)).
+The server reads `POSTGRES_HOST`, `POSTGRES_PORT` (default `5432`), `POSTGRES_DB`, `POSTGRES_USER` and `POSTGRES_PASSWORD`, and optionally `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (see [.env.example](../.env.example)). Confirmation emails are sent through `SMTP_HOST` and `SMTP_PORT` (default Gmail, port `587`, STARTTLS) with `SMTP_USER` and `SMTP_PASSWORD` (see the [main README](../README.md#confirmation-emails)). The `Auth` section of `appsettings.json` holds the public URLs, the allow list of OpenID Connect redirect URIs and the lifetimes; `RateLimiting:Auth` holds the limits.
+
+Migrations are applied at startup. To add one after changing an entity:
 
 ```sh
-dotnet test                          # tests, no database needed
+dotnet tool restore
+POSTGRES_PASSWORD=unused ASPNETCORE_ENVIRONMENT=Development \
+  dotnet ef migrations add <Name> --project Area.Server --output-dir Infra/Migrations
+```
+
+```sh
+dotnet test                          # tests; the auth tests start PostgreSQL with Testcontainers (Docker needed)
 ```

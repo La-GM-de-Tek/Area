@@ -9,7 +9,8 @@
     "workflows": "Workflows",
     "services": "Services",
     "runs": "Exécutions",
-    "logout": "Se déconnecter"
+    "logout": "Se déconnecter",
+    "signedInAs": "Connecté en tant que {{username}}"
   },
   "auth": {
     "login": "Se connecter",
@@ -17,9 +18,31 @@
     "createAccount": "Créer un compte",
     "username": "Nom d'utilisateur",
     "password": "Mot de passe",
-    "external": "Se connecter avec un fournisseur externe",
     "noAccount": "Pas de compte ?",
-    "alreadyRegistered": "Déjà inscrit ?"
+    "alreadyRegistered": "Déjà inscrit ?",
+    "email": "Adresse e-mail",
+    "or": "ou",
+    "google": "Continuer avec Google",
+    "usernameRules": "3 à 32 caractères : lettres, chiffres, « . », « _ » ou « - ».",
+    "passwordRules": "Au moins 8 caractères.",
+    "checkEmail": "Compte créé. Ouvrez le lien envoyé à {{email}} pour le confirmer, puis connectez-vous.",
+    "confirmTitle": "Confirmation du compte",
+    "confirming": "Confirmation de votre compte...",
+    "confirmed": "Votre compte est confirmé. Vous pouvez maintenant vous connecter.",
+    "confirmFailed": "Ce lien est invalide, expiré ou déjà utilisé. Connectez-vous avec votre nom d'utilisateur et votre mot de passe pour en recevoir un nouveau.",
+    "signingIn": "Connexion en cours...",
+    "backToLogin": "Retour à la connexion",
+    "errors": {
+      "invalidCredentials": "Nom d'utilisateur ou mot de passe incorrect.",
+      "notConfirmed": "Votre compte n'est pas encore confirmé. Un nouveau lien de confirmation a été envoyé par e-mail.",
+      "tooManyRequests": "Trop de tentatives. Attendez une minute puis réessayez.",
+      "invalid": "Vérifiez les champs : l'un d'eux n'est pas valide.",
+      "taken": "Ce nom d'utilisateur ou cette adresse e-mail est déjà utilisé.",
+      "access_denied": "La connexion a été annulée chez le fournisseur.",
+      "account_exists": "Un compte utilise déjà cette adresse, et le fournisseur ne l'a pas vérifiée. Connectez-vous avec votre mot de passe.",
+      "email_required": "Le fournisseur n'a pas partagé votre adresse e-mail, nécessaire pour créer votre compte.",
+      "login_failed": "La connexion a échoué. Réessayez."
+    }
   },
   "workflows": {
     "title": "Workflows",

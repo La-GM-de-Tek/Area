@@ -9,7 +9,8 @@
     "workflows": "Workflows",
     "services": "Services",
     "runs": "Runs",
-    "logout": "Log out"
+    "logout": "Log out",
+    "signedInAs": "Signed in as {{username}}"
   },
   "auth": {
     "login": "Log in",
@@ -17,9 +18,31 @@
     "createAccount": "Create account",
     "username": "Username",
     "password": "Password",
-    "external": "Log in with an external provider",
     "noAccount": "No account?",
-    "alreadyRegistered": "Already registered?"
+    "alreadyRegistered": "Already registered?",
+    "email": "Email",
+    "or": "or",
+    "google": "Continue with Google",
+    "usernameRules": "3 to 32 characters: letters, digits, '.', '_' or '-'.",
+    "passwordRules": "At least 8 characters.",
+    "checkEmail": "Account created. Open the link sent to {{email}} to confirm it, then log in.",
+    "confirmTitle": "Account confirmation",
+    "confirming": "Confirming your account...",
+    "confirmed": "Your account is confirmed. You can now log in.",
+    "confirmFailed": "This link is invalid, expired or already used. Log in with your username and password to receive a new one.",
+    "signingIn": "Signing you in...",
+    "backToLogin": "Back to login",
+    "errors": {
+      "invalidCredentials": "Wrong username or password.",
+      "notConfirmed": "Your account is not confirmed yet. A new confirmation link was sent by email.",
+      "tooManyRequests": "Too many attempts. Wait a minute and try again.",
+      "invalid": "Check the fields: one of them is not valid.",
+      "taken": "This username or email is already used.",
+      "access_denied": "The login was cancelled at the provider.",
+      "account_exists": "An account already uses this email, and the provider did not verify it. Log in with your password.",
+      "email_required": "The provider did not share your email address, which is needed to create your account.",
+      "login_failed": "The login failed. Try again."
+    }
   },
   "workflows": {
     "title": "Workflows",
