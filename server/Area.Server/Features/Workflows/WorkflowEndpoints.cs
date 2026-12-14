@@ -132,7 +132,7 @@ public static class WorkflowEndpoints
         return deleted > 0 ? TypedResults.NoContent() : TypedResults.NotFound();
     }
 
-    // Another user's workflow is reported as missing, never as forbidden, so ids reveal nothing.
+    // 404 rather than 403: ids of other users' workflows reveal nothing.
     private static Task<WorkflowEntity?> Find(
         AreaDbContext db, ClaimsPrincipal user, Guid id, CancellationToken ct, bool tracked = false)
     {

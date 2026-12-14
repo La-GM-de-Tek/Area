@@ -11,8 +11,7 @@ namespace Area.Server.Infra.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            // Workflows created before this migration belong to nobody and cannot be given an owner:
-            // they only exist in development databases, so they go (with their nodes, events and runs).
+            // Workflows without an owner only exist in development databases.
             migrationBuilder.Sql("DELETE FROM workflows;");
 
             migrationBuilder.AddColumn<Guid>(

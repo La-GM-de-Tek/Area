@@ -1,9 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { expect, type Page, test } from "@playwright/test";
 
-// Parcours complet contre la vraie pile docker compose, sans rien simuler.
-// Sans SMTP_USER (cas de la CI et du .env.example), le serveur écrit le mail de confirmation dans ses logs :
-// le test y lit le lien. Conteneur du serveur : area-server-1, ou E2E_SERVER_CONTAINER.
+// Sans SMTP_USER, le serveur écrit le mail de confirmation dans ses logs : le test y lit le lien.
 const SERVER_CONTAINER: string = process.env.E2E_SERVER_CONTAINER ?? "area-server-1";
 
 async function confirmationToken(email: string): Promise<string> {

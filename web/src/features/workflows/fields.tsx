@@ -4,7 +4,6 @@ import { errorTextClass, hintClass, inputClass, smallButtonClass } from "../../c
 import { type CatalogEntry, humanize, type Parameter } from "../catalog/useCatalog";
 import { isoToLocalInput, localInputToIso, type Reference } from "./draft";
 
-/** Messages the server returned for one field, shown under it. */
 export function FieldErrors({ id, messages }: { id: string; messages?: string[] }) {
   if (!messages?.length) return null;
   return (
@@ -16,7 +15,6 @@ export function FieldErrors({ id, messages }: { id: string; messages?: string[] 
   );
 }
 
-/** Buttons that append `{{ node.output }}` to a field. */
 export function ReferenceButtons({
   references,
   field,
@@ -50,7 +48,6 @@ export function appendReference(value: string, text: string): string {
   return `${value} ${text}`;
 }
 
-/** Input for a value typed by the catalog. Fields of reactions are free text: they may hold references. */
 function TypedInput({
   id,
   parameter,
@@ -106,7 +103,7 @@ export function ParamField({
   value: string;
   onChange: (value: string) => void;
   errors?: string[];
-  /** Values the field may reference; undefined for the trigger, whose fields take plain values. */
+  // Undefined for the trigger: its fields get typed inputs and cannot hold references.
   references?: Reference[];
 }) {
   const { t } = useTranslation();
@@ -148,7 +145,6 @@ export function ParamField({
   );
 }
 
-/** Select of the catalog's Actions or REActions, grouped by service. */
 export function ComponentPicker({
   label,
   entries,

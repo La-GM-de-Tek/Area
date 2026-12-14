@@ -10,7 +10,7 @@ export async function signInAsE2eUser(page: Page) {
       }),
     );
   });
-  // Le faux jeton serait refusé par le vrai serveur (401, qui déconnecte) : les listes sont simulées, vides.
+  // Le vrai serveur refuserait le faux jeton (401, qui déconnecte).
   await page.route("**/api/workflows", (route) => route.fulfill({ json: [] }));
   await page.route("**/api/runs?*", (route) => route.fulfill({ json: [] }));
   await page.route("**/api/runs", (route) => route.fulfill({ json: [] }));

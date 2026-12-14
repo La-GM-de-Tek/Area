@@ -1,9 +1,5 @@
 namespace Area.Server.Infra.Email;
 
-/// <summary>
-/// Used when SMTP_USER is empty (local development): the mail, confirmation link included,
-/// goes to the server logs instead of a mailbox.
-/// </summary>
 public sealed partial class LogEmailSender : IEmailSender
 {
 	private readonly ILogger<LogEmailSender> _logger;

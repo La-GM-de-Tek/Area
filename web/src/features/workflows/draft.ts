@@ -8,7 +8,6 @@ export type Branch = "main" | "then" | "else";
 export const BRANCHES: readonly Branch[] = ["main", "then", "else"];
 export const CONDITION_OPS: readonly ConditionOp[] = ["equals", "contains", "gt", "lt", "exists"];
 
-/** A reaction being edited. `key` only identifies the card for React; `id` is the node id sent to the server. */
 export type NodeDraft = { key: string; id: string; type: string; params: Record<string, string> };
 
 export type Draft = {
@@ -34,7 +33,6 @@ export const emptyDraft: Draft = {
 let keySeed = 0;
 const newKey = () => `node-${++keySeed}`;
 
-/** The server sends every parameter back as a string (see docs/action-reaction.md, « Paramètres »). */
 function stringParams(params: Record<string, unknown>): Record<string, string> {
   return Object.fromEntries(
     Object.entries(params)
@@ -59,12 +57,11 @@ export function fromWorkflow(workflow: Workflow): Draft {
   };
 }
 
-/** Empty parameters are left out: for the server, a missing optional parameter and an empty one differ. */
+// An empty optional parameter would fail validation, a missing one does not.
 function cleanParams(params: Record<string, string>): Record<string, string> {
   return Object.fromEntries(Object.entries(params).filter(([, value]) => value.trim() !== ""));
 }
 
-/** The request body of POST and PUT /workflows (`id` is read-only and ignored by the server). */
 export function toWorkflowBody(draft: Draft): Omit<Workflow, "id"> {
   const nodes = (list: NodeDraft[]) => list.map(({ id, type, params }) => ({ id, type, params: cleanParams(params) }));
   const hasCondition: boolean = draft.condition !== null;
@@ -92,15 +89,10 @@ export function newNode(draft: Draft, type: string): NodeDraft {
   return { key: newKey(), id: `n${n}`, type, params: {} };
 }
 
-/** A value a field can reference, e.g. `{{ trigger.city }}`. */
 export type Reference = { node: string; output: string; text: string };
 
 const reference = (node: string, output: string): Reference => ({ node, output, text: `{{ ${node}.${output} }}` });
 
-/**
- * What a field may reference, following the server's rule: the trigger, then the reactions placed before it.
- * `position` is the index of the reaction in its branch; the condition sits after all of `main`.
- */
 export function referencesFor(
   draft: Draft,
   find: (type: string) => CatalogEntry | undefined,
@@ -120,14 +112,12 @@ export function referencesFor(
   ];
 }
 
-/** Server error keys, e.g. `main[0].params.message`, for each field. */
 export const errorKey = {
   triggerParam: (name: string) => `trigger.params.${name}`,
   nodeParam: (branch: Branch, position: number, name: string) => `${branch}[${position}].params.${name}`,
   node: (branch: Branch, position: number) => `${branch}[${position}]`,
 };
 
-/** `<input type="datetime-local">` works in local time without zone; the server wants ISO 8601. */
 export function localInputToIso(value: string): string {
   if (!value) return "";
   const date = new Date(value);

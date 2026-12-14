@@ -8,7 +8,6 @@ export type Service = Catalog["server"]["services"][number];
 export type Component = Service["actions"][number];
 export type Parameter = NonNullable<Component["parameters"]>[number];
 
-/** An Action or a REAction with its full type, `<service>.<component>` (e.g. `timer.every_day_at`). */
 export type CatalogEntry = { type: string; service: string; component: Component };
 
 export function useCatalog() {
@@ -33,7 +32,6 @@ export function catalogEntries(catalog: Catalog | undefined, kind: "actions" | "
   );
 }
 
-/** `every_day_at` → `every day at`: the technical names are the only labels the catalog gives. */
 export function humanize(name: string): string {
   return name.replaceAll("_", " ");
 }

@@ -17,7 +17,6 @@ export function useWorkflows() {
   });
 }
 
-/** `timer.every_day_at` → `timer · every day at`. */
 export function typeLabel(type: string): string {
   const [service, ...rest] = type.split(".");
   return rest.length ? `${service} · ${humanize(rest.join("."))}` : type;

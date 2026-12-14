@@ -39,7 +39,6 @@ public static class RunEndpoints
             ? TypedResults.Ok(RunDto.From(run))
             : TypedResults.NotFound();
 
-    // Runs of the user's workflows only: another user's run is reported as missing.
     private static IQueryable<RunEntity> Owned(AreaDbContext db, ClaimsPrincipal user)
     {
         var userId = user.UserId();

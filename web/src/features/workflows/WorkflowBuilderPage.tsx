@@ -30,7 +30,6 @@ import ReactionList from "./ReactionList";
 
 type Errors = Record<string, string[]>;
 
-/** Thrown on a 400 so that the form can show the server's messages next to each field. */
 class ValidationError extends Error {
   constructor(public readonly errors: Errors) {
     super("Invalid workflow");
@@ -73,7 +72,7 @@ function WorkflowForm({ id, initial }: { id?: string; initial: Draft }) {
 
   const save = useMutation({
     mutationFn: async (current: Draft) => {
-      // `id` is read-only: the server ignores it in the body, the generated type still lists it.
+      // The generated type requires the read-only `id`, which the server ignores.
       const body = toWorkflowBody(current) as Workflow;
       const { data, error, response } = id
         ? await api.PUT("/workflows/{id}", { params: { path: { id } }, body })

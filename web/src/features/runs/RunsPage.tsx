@@ -10,7 +10,6 @@ import { useWorkflows } from "../workflows/WorkflowsPage";
 type Run = components["schemas"]["Run"];
 type Status = Run["status"];
 
-/** The worker runs queued runs within seconds: the list refreshes itself meanwhile. */
 const REFRESH_MS: number = 5000;
 
 const statusClass: Record<Status, string> = {

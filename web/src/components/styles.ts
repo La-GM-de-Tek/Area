@@ -1,4 +1,3 @@
-// Classes Tailwind partagées par les formulaires de l'application.
 export const inputClass: string = "rounded-lg border border-zinc-400 bg-white px-3 py-2";
 export const primaryButtonClass: string =
   "rounded-lg bg-indigo-700 px-4 py-2 font-medium text-white hover:bg-indigo-800 disabled:opacity-60";

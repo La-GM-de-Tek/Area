@@ -2,8 +2,7 @@ import createClient from "openapi-fetch";
 import { vi } from "vitest";
 import type { paths } from "../api/schema";
 
-// Remplace src/api/client dans les tests : vi.mock("../../api/client", () => import("../../test/api")).
-// Le vrai client capture fetch au chargement et utilise une URL relative (/api), que Node refuse.
+// Le vrai client utilise une URL relative (/api), que Node refuse.
 export const api = createClient<paths>({
   baseUrl: "http://localhost/api",
   fetch: (request) => globalThis.fetch(request),
@@ -12,10 +11,6 @@ export const api = createClient<paths>({
 export type ApiCall = { method: string; path: string; body: unknown };
 type Reply = unknown | ((call: ApiCall) => Response | unknown);
 
-/**
- * Simule le serveur. Les clés sont « MÉTHODE /chemin?requête » (sans /api) ; une valeur est renvoyée en JSON 200,
- * une fonction peut renvoyer une Response. Renvoie la liste des appels reçus, dans l'ordre.
- */
 export function serveApi(routes: Record<string, Reply>): ApiCall[] {
   const calls: ApiCall[] = [];
   vi.stubGlobal(
@@ -36,7 +31,6 @@ export function serveApi(routes: Record<string, Reply>): ApiCall[] {
   return calls;
 }
 
-// Catalogue /about.json réduit, au format de docs/schemas/about.schema.json.
 export const catalog = {
   client: { host: "127.0.0.1" },
   server: {

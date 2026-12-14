@@ -102,7 +102,6 @@ export default function ReactionList({
   onAdd,
   headingLevel,
 }: {
-  /** Level of each reaction's heading: 3 under a section, 4 under a branch of the condition. */
   headingLevel: 3 | 4;
   draft: Draft;
   branch: Branch;
