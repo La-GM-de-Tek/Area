@@ -17,7 +17,7 @@ namespace Area.Server.Infra.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -57,6 +57,99 @@ namespace Area.Server.Infra.Migrations
                         .HasDatabaseName("ix_email_confirmations_user_id");
 
                     b.ToTable("email_confirmations", (string)null);
+                });
+
+            modelBuilder.Entity("Area.Server.Infra.Entities.NodeEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Branch")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("branch");
+
+                    b.Property<string>("NodeId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("node_id");
+
+                    b.Property<string>("Params")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("params");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("type");
+
+                    b.Property<Guid>("WorkflowId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workflow_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_nodes");
+
+                    b.HasIndex("WorkflowId", "NodeId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_nodes_workflow_id_node_id");
+
+                    b.ToTable("nodes", (string)null);
+                });
+
+            modelBuilder.Entity("Area.Server.Infra.Entities.NodeRunEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Error")
+                        .HasColumnType("text")
+                        .HasColumnName("error");
+
+                    b.Property<string>("NodeId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("node_id");
+
+                    b.Property<string>("Outputs")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("outputs");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("run_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_node_runs");
+
+                    b.HasIndex("RunId")
+                        .HasDatabaseName("ix_node_runs_run_id");
+
+                    b.ToTable("node_runs", (string)null);
                 });
 
             modelBuilder.Entity("Area.Server.Infra.Entities.OidcLoginCode", b =>
@@ -157,6 +250,54 @@ namespace Area.Server.Infra.Migrations
                     b.ToTable("oidc_login_requests", (string)null);
                 });
 
+            modelBuilder.Entity("Area.Server.Infra.Entities.RunEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finished_at");
+
+                    b.Property<DateTimeOffset?>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TriggerEventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trigger_event_id");
+
+                    b.Property<Guid>("WorkflowId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workflow_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_runs");
+
+                    b.HasIndex("TriggerEventId")
+                        .HasDatabaseName("ix_runs_trigger_event_id");
+
+                    b.HasIndex("WorkflowId")
+                        .HasDatabaseName("ix_runs_workflow_id");
+
+                    b.HasIndex("Status", "CreatedAt")
+                        .HasDatabaseName("ix_runs_status_created_at");
+
+                    b.ToTable("runs", (string)null);
+                });
+
             modelBuilder.Entity("Area.Server.Infra.Entities.Session", b =>
                 {
                     b.Property<Guid>("Id")
@@ -192,6 +333,41 @@ namespace Area.Server.Infra.Migrations
                         .HasDatabaseName("ix_sessions_user_id");
 
                     b.ToTable("sessions", (string)null);
+                });
+
+            modelBuilder.Entity("Area.Server.Infra.Entities.TriggerEventEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ExternalId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("external_id");
+
+                    b.Property<string>("Outputs")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("outputs");
+
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("received_at");
+
+                    b.Property<Guid>("WorkflowId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workflow_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_trigger_events");
+
+                    b.HasIndex("WorkflowId", "ExternalId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_trigger_events_workflow_id_external_id");
+
+                    b.ToTable("trigger_events", (string)null);
                 });
 
             modelBuilder.Entity("Area.Server.Infra.Entities.User", b =>
@@ -300,6 +476,79 @@ namespace Area.Server.Infra.Migrations
                     b.ToTable("user_identities", (string)null);
                 });
 
+            modelBuilder.Entity("Area.Server.Infra.Entities.WorkflowEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ConditionLeft")
+                        .HasColumnType("text")
+                        .HasColumnName("condition_left");
+
+                    b.Property<string>("ConditionOp")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("condition_op");
+
+                    b.Property<string>("ConditionRight")
+                        .HasColumnType("text")
+                        .HasColumnName("condition_right");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("enabled");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("TriggerCursor")
+                        .HasColumnType("text")
+                        .HasColumnName("trigger_cursor");
+
+                    b.Property<string>("TriggerParams")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("trigger_params");
+
+                    b.Property<int>("TriggerRevision")
+                        .HasColumnType("integer")
+                        .HasColumnName("trigger_revision");
+
+                    b.Property<string>("TriggerType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("trigger_type");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_workflows");
+
+                    b.HasIndex("Enabled")
+                        .HasDatabaseName("ix_workflows_enabled");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_workflows_user_id");
+
+                    b.ToTable("workflows", (string)null);
+                });
+
             modelBuilder.Entity("Area.Server.Infra.Entities.EmailConfirmation", b =>
                 {
                     b.HasOne("Area.Server.Infra.Entities.User", "User")
@@ -310,6 +559,26 @@ namespace Area.Server.Infra.Migrations
                         .HasConstraintName("fk_email_confirmations_users_user_id");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Area.Server.Infra.Entities.NodeEntity", b =>
+                {
+                    b.HasOne("Area.Server.Infra.Entities.WorkflowEntity", null)
+                        .WithMany("Nodes")
+                        .HasForeignKey("WorkflowId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_nodes_workflows_workflow_id");
+                });
+
+            modelBuilder.Entity("Area.Server.Infra.Entities.NodeRunEntity", b =>
+                {
+                    b.HasOne("Area.Server.Infra.Entities.RunEntity", null)
+                        .WithMany("Nodes")
+                        .HasForeignKey("RunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_node_runs_runs_run_id");
                 });
 
             modelBuilder.Entity("Area.Server.Infra.Entities.OidcLoginCode", b =>
@@ -324,6 +593,23 @@ namespace Area.Server.Infra.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Area.Server.Infra.Entities.RunEntity", b =>
+                {
+                    b.HasOne("Area.Server.Infra.Entities.TriggerEventEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TriggerEventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_runs_trigger_events_trigger_event_id");
+
+                    b.HasOne("Area.Server.Infra.Entities.WorkflowEntity", null)
+                        .WithMany()
+                        .HasForeignKey("WorkflowId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_runs_workflows_workflow_id");
+                });
+
             modelBuilder.Entity("Area.Server.Infra.Entities.Session", b =>
                 {
                     b.HasOne("Area.Server.Infra.Entities.User", "User")
@@ -334,6 +620,16 @@ namespace Area.Server.Infra.Migrations
                         .HasConstraintName("fk_sessions_users_user_id");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Area.Server.Infra.Entities.TriggerEventEntity", b =>
+                {
+                    b.HasOne("Area.Server.Infra.Entities.WorkflowEntity", null)
+                        .WithMany()
+                        .HasForeignKey("WorkflowId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_trigger_events_workflows_workflow_id");
                 });
 
             modelBuilder.Entity("Area.Server.Infra.Entities.UserIdentity", b =>
@@ -348,9 +644,29 @@ namespace Area.Server.Infra.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Area.Server.Infra.Entities.WorkflowEntity", b =>
+                {
+                    b.HasOne("Area.Server.Infra.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_workflows_users_user_id");
+                });
+
+            modelBuilder.Entity("Area.Server.Infra.Entities.RunEntity", b =>
+                {
+                    b.Navigation("Nodes");
+                });
+
             modelBuilder.Entity("Area.Server.Infra.Entities.User", b =>
                 {
                     b.Navigation("Identities");
+                });
+
+            modelBuilder.Entity("Area.Server.Infra.Entities.WorkflowEntity", b =>
+                {
+                    b.Navigation("Nodes");
                 });
 #pragma warning restore 612, 618
         }

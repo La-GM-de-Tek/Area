@@ -23,6 +23,16 @@ public sealed class ConnectorRegistry
 
     public IConnector? Find(string id) => _byId.GetValueOrDefault(id);
 
+    public ITrigger? FindTrigger(string type) => Split(type) is ({ } connector, var id) ? connector.Triggers.FirstOrDefault(t => t.Id == id) : null;
+
+    public IReaction? FindReaction(string type) => Split(type) is ({ } connector, var id) ? connector.Reactions.FirstOrDefault(r => r.Id == id) : null;
+
+    private (IConnector? Connector, string Id) Split(string type)
+    {
+        var dot = type.IndexOf('.', StringComparison.Ordinal);
+        return dot < 0 ? (null, string.Empty) : (Find(type[..dot]), type[(dot + 1)..]);
+    }
+
     private static void EnsureUniqueIds(string connectorId, string kind, IEnumerable<string> ids)
     {
         var duplicate = ids.GroupBy(id => id, StringComparer.Ordinal).FirstOrDefault(g => g.Count() > 1);

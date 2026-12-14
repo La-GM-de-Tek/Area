@@ -21,6 +21,7 @@ export default function App() {
         <Route path="/" element={<Navigate to="/workflows" replace />} />
         <Route path="/workflows" element={<WorkflowsPage />} />
         <Route path="/workflows/new" element={<WorkflowBuilderPage />} />
+        <Route path="/workflows/:id" element={<WorkflowBuilderPage />} />
         <Route path="/connections" element={<ConnectionsPage />} />
         <Route path="/runs" element={<RunsPage />} />
       </Route>

@@ -12,6 +12,11 @@ public sealed class AreaDbContext : DbContext
 	public DbSet<EmailConfirmation> EmailConfirmations => Set<EmailConfirmation>();
 	public DbSet<OidcLoginRequest> OidcLoginRequests => Set<OidcLoginRequest>();
 	public DbSet<OidcLoginCode> OidcLoginCodes => Set<OidcLoginCode>();
+	public DbSet<WorkflowEntity> Workflows => Set<WorkflowEntity>();
+	public DbSet<NodeEntity> Nodes => Set<NodeEntity>();
+	public DbSet<TriggerEventEntity> TriggerEvents => Set<TriggerEventEntity>();
+	public DbSet<RunEntity> Runs => Set<RunEntity>();
+	public DbSet<NodeRunEntity> NodeRuns => Set<NodeRunEntity>();
 
 	public AreaDbContext(DbContextOptions<AreaDbContext> options)
 	: base(options)
@@ -26,6 +31,7 @@ public sealed class AreaDbContext : DbContext
 		model.Entity<EmailConfirmation>(ConfigureEmailConfirmation);
 		model.Entity<OidcLoginRequest>(ConfigureLoginRequest);
 		model.Entity<OidcLoginCode>(ConfigureLoginCode);
+		model.ApplyConfigurationsFromAssembly(typeof(AreaDbContext).Assembly);
 	}
 
 	private static void ConfigureUser(EntityTypeBuilder<User> user)

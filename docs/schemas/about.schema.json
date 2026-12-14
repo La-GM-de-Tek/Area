@@ -101,6 +101,11 @@
               }
             }
           }
+        },
+        "outputs": {
+          "description": "Sorties produites par le composant, utilisables dans les nœuds suivants via {{ nœud.sortie }} (ex. « time » pour {{ trigger.time }}).",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
         }
       }
     }

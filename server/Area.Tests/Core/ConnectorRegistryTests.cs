@@ -14,6 +14,18 @@ public class ConnectorRegistryTests
     }
 
     [Fact]
+    public void Finds_triggers_and_reactions_by_type()
+    {
+        var registry = Fakes.Registry();
+
+        Assert.Equal("tick", registry.FindTrigger("test.tick")?.Id);
+        Assert.Equal("echo", registry.FindReaction("test.echo")?.Id);
+        Assert.Null(registry.FindTrigger("test.echo"));
+        Assert.Null(registry.FindReaction("other.echo"));
+        Assert.Null(registry.FindReaction("echo"));
+    }
+
+    [Fact]
     public void Rejects_two_connectors_with_the_same_id()
     {
         var ex = Assert.Throws<InvalidOperationException>(
