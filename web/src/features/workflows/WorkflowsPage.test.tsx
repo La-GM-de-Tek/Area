@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { serveApi } from "../../test/api";
@@ -42,16 +42,25 @@ describe("WorkflowsPage", () => {
     expect(screen.getByRole("link", { name: "New workflow" })).toHaveAttribute("href", "/workflows/new");
   });
 
-  it("désactive un workflow avec PATCH", async () => {
+  it("désactive un workflow avec PATCH, sans que l'interrupteur revienne en arrière", async () => {
+    let enabled = true;
     const calls = serveApi({
-      "GET /workflows": [workflow],
-      "PATCH /workflows/w1": { ...workflow, enabled: false },
+      "GET /workflows": () => [{ ...workflow, enabled }],
+      "PATCH /workflows/w1": () => {
+        enabled = false;
+        return { ...workflow, enabled };
+      },
     });
     renderWithProviders(<WorkflowsPage />);
 
-    await userEvent.click(await screen.findByRole("switch", { name: "Enabled Morning" }));
+    const toggle = await screen.findByRole("switch", { name: "Enabled Morning" });
+    fireEvent.click(toggle);
 
+    // Checked right away, before React Query tells the component the mutation is pending.
+    expect(toggle).not.toBeChecked();
     await waitFor(() => expect(calls).toContainEqual({ method: "PATCH", path: "/workflows/w1", body: { enabled: false } }));
+    await waitFor(() => expect(toggle).toBeEnabled());
+    expect(toggle).not.toBeChecked();
   });
 
   it("supprime un workflow après confirmation", async () => {

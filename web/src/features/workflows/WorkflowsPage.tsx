@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { api } from "../../api/client";
@@ -26,6 +27,7 @@ function WorkflowCard({ workflow }: { workflow: Workflow }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const reactions: number = workflow.main.length + workflow.then.length + workflow.else.length;
+  const [optimistic, setOptimistic] = useState<boolean | null>(null);
 
   const toggle = useMutation({
     mutationFn: async (enabled: boolean) => {
@@ -36,8 +38,15 @@ function WorkflowCard({ workflow }: { workflow: Workflow }) {
       if (error) throw error;
       return data;
     },
+    onSuccess: (updated) =>
+      queryClient.setQueryData<Workflow[]>(["workflows"], (list) =>
+        list?.map((w) => (w.id === updated.id ? updated : w)),
+      ),
+    onError: () => setOptimistic(null),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["workflows"] }),
   });
+
+  if (optimistic !== null && optimistic === workflow.enabled && !toggle.isPending) setOptimistic(null);
 
   const remove = useMutation({
     mutationFn: async () => {
@@ -51,7 +60,7 @@ function WorkflowCard({ workflow }: { workflow: Workflow }) {
     if (window.confirm(t("workflows.confirmDelete", { name: workflow.name }))) remove.mutate();
   };
 
-  const enabled: boolean = toggle.isPending ? toggle.variables : workflow.enabled;
+  const enabled: boolean = optimistic ?? workflow.enabled;
 
   return (
     <li className="flex flex-wrap items-center gap-4 rounded-lg border border-zinc-200 bg-white p-5">
@@ -73,7 +82,10 @@ function WorkflowCard({ workflow }: { workflow: Workflow }) {
           role="switch"
           checked={enabled}
           disabled={toggle.isPending}
-          onChange={(e) => toggle.mutate(e.target.checked)}
+          onChange={(e) => {
+            setOptimistic(e.target.checked);
+            toggle.mutate(e.target.checked);
+          }}
           className="size-4"
         />
         {t("workflows.enabled")}
