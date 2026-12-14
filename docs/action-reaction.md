@@ -168,7 +168,7 @@ Un workflow doit contenir au moins une réaction, dans n'importe laquelle des tr
 
 ### Types
 
-Le type d'un composant est l'identifiant du service, un point, puis l'identifiant du composant. `/about.json` donne les deux morceaux séparément : `services[].name` et `services[].actions[].name` (ou `reactions[].name`). Un client construit donc `${service.name}.${action.name}`.
+Le type d'un composant est l'identifiant du service, un point, puis l'identifiant du composant. `/about.json` donne les deux morceaux séparément : `services[].name` et `services[].actions[].name` (ou `reactions[].name`). Un client construit donc `${service.name}.${action.name}`. Chaque composant y liste aussi ses `outputs` : ce sont les clés utilisables dans les références `{{ nœud.clé }}` des nœuds suivants (le client web s'en sert pour proposer les valeurs à insérer).
 
 | Type                        | Genre    | Paramètres                   | Sorties                           |
 | --------------------------- | -------- | ---------------------------- | --------------------------------- |
@@ -360,13 +360,15 @@ erDiagram
 
 | Table            | Colonnes                                                                                                                                                                                 | Remarques                                                                              |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `workflows`      | `id`, `name`, `enabled`, `trigger_type`, `trigger_params` (jsonb), `trigger_cursor`, `trigger_revision`, `condition_left`, `condition_op`, `condition_right`, `created_at`, `updated_at` | Pas de condition quand `condition_op` est nul. Index sur `enabled`.                    |
+| `workflows`      | `id`, `user_id`, `name`, `enabled`, `trigger_type`, `trigger_params` (jsonb), `trigger_cursor`, `trigger_revision`, `condition_left`, `condition_op`, `condition_right`, `created_at`, `updated_at` | Pas de condition quand `condition_op` est nul. Index sur `enabled` et `user_id`.       |
 | `nodes`          | `id`, `workflow_id`, `node_id`, `branch` (`main`, `then`, `else`), `position`, `type`, `params` (jsonb)                                                                                  | Unique `(workflow_id, node_id)`. `position` est un entier : pas de limite de longueur. |
 | `trigger_events` | `id`, `workflow_id`, `external_id`, `outputs` (jsonb), `received_at`                                                                                                                     | **Unique `(workflow_id, external_id)`** : la déduplication.                            |
 | `runs`           | `id`, `workflow_id`, `trigger_event_id`, `status`, `created_at`, `started_at`, `finished_at`                                                                                             | Index `(status, created_at)` pour la file.                                             |
 | `node_runs`      | `id`, `run_id`, `position`, `node_id`, `status`, `outputs` (jsonb), `error`                                                                                                              | Ordre d'exécution donné par `position`.                                                |
 
-Toutes les clés étrangères sont en `ON DELETE CASCADE` : supprimer un workflow supprime ses nœuds, ses événements, ses runs et leurs résultats.
+Toutes les clés étrangères sont en `ON DELETE CASCADE` : supprimer un workflow supprime ses nœuds, ses événements, ses runs et leurs résultats ; supprimer un utilisateur supprime ses workflows.
+
+La migration `AddWorkflowOwner` supprime les workflows créés avant elle : ils n'ont pas de propriétaire et n'existent que dans des bases de développement.
 
 Les dictionnaires (`params`, `outputs`) sont des `Dictionary<string, string>` côté C#, stockés en `jsonb` grâce à `Infra/JsonColumn.cs`.
 
@@ -384,6 +386,8 @@ Aucune base ni variable d'environnement n'est nécessaire : `AreaDbContextFactor
 ## 8. API HTTP
 
 Toutes les routes suivent [openapi.yaml](openapi.yaml). Les erreurs sont au format Problem Details (`application/problem+json`).
+
+Toutes les routes `/workflows` et `/runs` demandent une session (`Authorization: Bearer <jeton>`, sinon `401`). Chaque workflow appartient à l'utilisateur qui l'a créé (`workflows.user_id`) : la liste ne montre que les siens, et le workflow ou le run d'un autre utilisateur répond `404`, jamais `403`, pour ne rien révéler de son existence.
 
 | Route                    | Effet                                                                     | Réponses                          |
 | ------------------------ | ------------------------------------------------------------------------- | --------------------------------- |
@@ -602,9 +606,10 @@ dotnet test
 | `Core/WorkflowValidatorTests.cs`    | Types inconnus, paramètres manquants, inconnus ou mal typés, références vers un nœud suivant ou l'autre branche, identifiants, condition. |
 | `Core/WorkflowEngineTests.cs`       | Passage des sorties de nœud en nœud, clé d'idempotence, choix de branche, arrêt au premier échec, réaction disparue.                      |
 | `Connectors/PrintReactionTests.cs`  | `console.print` écrit le message et le renvoie.                                                                                           |
-| `Features/WorkflowEndpointTests.cs` | Réponse `400` Problem Details, paramètres objets refusés, `console` dans le catalogue.                                                    |
+| `Features/AboutEndpointTests.cs`    | Format de `/about.json`, `outputs` de chaque composant.                                                                                   |
+| `Features/WorkflowEndpointTests.cs` | Session obligatoire, réponse `400` Problem Details, paramètres objets refusés, cycle de vie complet, isolation entre utilisateurs.        |
 
-`Core/Fakes.cs` fournit un faux service `test` (Action `test.tick`, REAction `test.echo`) pour tester le cœur sans service réel. Ces tests n'ont pas besoin de base : la fabrique de test (`AboutEndpointTests.Factory`) désactive les migrations au démarrage et retire le scheduler et le worker.
+`Core/Fakes.cs` fournit un faux service `test` (Action `test.tick`, REAction `test.echo`) pour tester le cœur sans service réel. Ces tests n'ont pas besoin de base : la fabrique de test (`AboutEndpointTests.Factory`) désactive les migrations au démarrage et retire le scheduler et le worker. `WorkflowEndpointTests` fait exception : les routes demandent une session, il crée donc de vrais comptes sur le PostgreSQL de `AuthApiFactory` (Testcontainers, Docker requis).
 
 ### Test manuel de bout en bout avec `console.print`
 
@@ -663,7 +668,6 @@ Les logs des requêtes SQL d'EF Core (`Microsoft.EntityFrameworkCore.Database.Co
 
 | Limite                               | Conséquence                                                                                                                                                                         | Suite prévue                                                                                                                                       |
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Pas encore d'authentification        | Les workflows et les runs sont communs à tous les clients ; le contrat demande un `Bearer`.                                                                                         | Ajouter `user_id` à `workflows`, filtrer chaque requête par utilisateur (SEC-AUTH).                                                                |
 | Pas encore de connexions de services | `AccessToken` vaut `null` : seuls les services sans OAuth2 fonctionnent.                                                                                                            | Le worker et le scheduler iront chercher le jeton déchiffré de `service_connections` selon `IConnector.Auth` (SEC-CRYPTO).                         |
 | Pas de retry                         | Un nœud en échec fait passer le run à `failed`, définitivement.                                                                                                                     | `ENG-RETRY` : statuts `retrying` et `dead`, backoff, `POST /runs/{id}/replay`. Les `node_runs` réussis permettront de sauter les nœuds déjà faits. |
 | Run bloqué en `running`              | Si le serveur s'arrête ou plante pendant un run, ou si l'écriture finale échoue, le run reste `running` et n'est jamais repris. Le relancer pourrait refaire un effet déjà produit. | À traiter avec `ENG-RETRY` (reprise des runs `running` trop anciens, en s'appuyant sur la clé d'idempotence).                                      |
