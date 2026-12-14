@@ -1,0 +1,16 @@
+.env
+
+*.md
+!PLAN.md
+!README.md
+!LICENSE.md
+!HOWTOCONTRIBUTE.md
+!docs/**/*.md
+
+# .NET build output
+bin/
+obj/
+
+# Résultats de tests et couverture
+coverage/
+TestResults/

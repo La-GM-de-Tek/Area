@@ -1,6 +1,6 @@
 # AREA - Architecture
 
-monolithe modulair , cut par fonctionnalité , noyau métier isolé , connecteurs enfichables 
+monolithe modulair , cut par fonctionnalité , noyau métier isolé , connecteurs enfichables
 
 ```mermaid
 flowchart TD
@@ -19,13 +19,13 @@ flowchart TD
 
 ## 1. Pourquoi
 
-| Option | Verdict | Pourquoi |
-| --- | :-: | --- |
-| Monolithe modulaire par fonctionnalité | OUI | Un seul déploiement, 1 dossier par fonctionnalité / service |
-| MVC | NON | Range par type technique, un service éparpillé partout, pas de vue côté serveur |
-| En couches classique | NON | Même problème que le MVC |
-| Hexagonale partout | ATTENTION | Trop de cérémonie, gardée seulement pour connecteurs, chiffrement, horloge |
-| Microservices | NON | Trop lourd pour 4 personnes et 6 semaines |
+| Option                                 |  Verdict  | Pourquoi                                                                        |
+| -------------------------------------- | :-------: | ------------------------------------------------------------------------------- |
+| Monolithe modulaire par fonctionnalité |    OUI    | Un seul déploiement, 1 dossier par fonctionnalité / service                     |
+| MVC                                    |    NON    | Range par type technique, un service éparpillé partout, pas de vue côté serveur |
+| En couches classique                   |    NON    | Même problème que le MVC                                                        |
+| Hexagonale partout                     | ATTENTION | Trop de cérémonie, gardée seulement pour connecteurs, chiffrement, horloge      |
+| Microservices                          |    NON    | Trop lourd pour 4 personnes et 6 semaines                                       |
 
 `Area.Core` dépend ni d'ASP.NET , ni d'EF , ni des SDK tiers
 le compilateur le garantit , le moteur est testable seul
@@ -124,14 +124,17 @@ sequenceDiagram
     S->>DB: triggers à poller
     S->>C: PollAsync(curseur)
     C-->>S: événements + curseur
-    S->>DB: INSERT trigger_events ON CONFLICT DO NOTHING
-    S->>DB: INSERT runs pending
-    W->>DB: SELECT pending FOR UPDATE SKIP LOCKED
+    S->>DB: external_id déjà connus ?
+    S->>DB: INSERT trigger_events + runs pending, curseur (1 transaction)
+    W->>DB: 10 plus anciens pending
+    W->>DB: UPDATE status = running WHERE status = pending
     W->>W: exécute les nœuds
     W->>DB: node_runs
 ```
 
-- dédup : unique `(workflow_id, external_event_id)`
+- tout passe par EF Core (LINQ), aucun SQL écrit à la main ([ADR 5](docs/adr/ADR.md#5--deduplication-and-run-queue-through-ef-core-without-hand-written-sql))
+- dédup : lecture des `external_id` connus puis insertion des nouveaux ; unique `(workflow_id, external_id)` en garantie finale, conflit `23505` -> rollback, repris au poll suivant
+- prise d'un run : `ExecuteUpdate` conditionnel (`status = pending`), 1 ligne modifiée = run pris, 0 = candidat suivant
 - polling plutôt que webhooks : pas besoin d'URL publique
 - base comme file : pas de broker, plusieurs workers possibles
 
@@ -200,20 +203,22 @@ flowchart LR
 
 ## 11. Patterns
 
-| Pattern | Où |
-| --- | --- |
-| Factory / Registry | `ConnectorRegistry` |
-| Strategy | `ITrigger`, `IReaction`, opérateurs |
-| Observer | hook -> `trigger_events` -> worker |
-| Chaîne de responsabilité | parcours des nœuds, middlewares |
-| Singleton | registre via DI uniquement |
+| Pattern                  | Où                                  |
+| ------------------------ | ----------------------------------- |
+| Factory / Registry       | `ConnectorRegistry`                 |
+| Strategy                 | `ITrigger`, `IReaction`, opérateurs |
+| Observer                 | hook -> `trigger_events` -> worker  |
+| Chaîne de responsabilité | parcours des nœuds, middlewares     |
+| Singleton                | registre via DI uniquement          |
 
 ## 12. ADR (ENG-ADR)
 
 1. style d'architecture
 2. moteur de workflows
-3. polling + dédup vs webhooks
-4. chiffrement des tokens
+3. polling + dédup vs webhooks (remplacé par 5)
+4. liaison des identités externes (OIDC) aux comptes locaux
+5. dédup et file de runs via EF Core, sans SQL écrit à la main
+6. chiffrement des tokens
 
 - [Modular Monolith with DDD (kgrzybek)](https://github.com/kgrzybek/modular-monolith-with-ddd)
 - [Vertical Slice Architecture (Jimmy Bogard)](https://jimmybogard.com/vertical-slice-architecture/)

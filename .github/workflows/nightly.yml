@@ -1,0 +1,42 @@
+name: Nightly (vraies API)
+
+# Chaque nuit, les tests « Live » appellent les vraies API tierces (Open-Meteo aujourd'hui ; GitHub, Discord,
+# Gmail, YouTube avec des comptes de test plus tard). Non bloquant : ce workflow ne fait pas partie des checks
+# des PR. Un échec signale qu'une API a changé ou est en panne, pas qu'une PR a cassé quelque chose.
+
+on:
+  schedule:
+    - cron: "23 3 * * *"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_VERSION: "10.0.x"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "true"
+
+jobs:
+  live:
+    name: Tests contre les vraies API
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        with:
+          ref: dev
+
+      - name: Installer le SDK .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      # Les identifiants des comptes de test passeront ici en variables d'environnement (secrets du dépôt).
+      - name: Lancer les tests Live
+        run: dotnet test --configuration Release --filter "Category=Live" --verbosity normal
