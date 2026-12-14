@@ -48,8 +48,19 @@ services:
     restart: unless-stopped
     ports:
       - "8081:80"
+    volumes:
+      - apk:/usr/share/nginx/apk:ro
     depends_on:
-      - server
+      server:
+        condition: service_started
+      client_mobile:
+        condition: service_completed_successfully
+
+  client_mobile:
+    build: ./mobile
+    volumes:
+      - apk:/apk
 
 volumes:
   db-data:
+  apk:

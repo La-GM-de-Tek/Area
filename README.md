@@ -50,6 +50,8 @@ cp .env.example .env # then fill in the values
 docker compose up --build # web on http://localhost:8081, server on http://localhost:8080, PostgreSQL on localhost:5432
 ```
 
+The first build also compiles the Android APK in the `client_mobile` image (several minutes); the web serves it on http://localhost:8081/client.apk.
+
 | Endpoint               | What                                                           |
 | ---------------------- | -------------------------------------------------------------- |
 | `GET /about.json`      | Service catalog (`docs/schemas/about.schema.json`)             |
