@@ -39,6 +39,11 @@ public static class AuthRateLimiting
 			IPAddress ip => ip.ToString(),
 		};
 
+	private static string SanitizeForLog(string? value) =>
+		string.IsNullOrEmpty(value)
+			? string.Empty
+			: value.Replace("\r", string.Empty).Replace("\n", string.Empty);
+
 	private static async ValueTask RejectAsync(OnRejectedContext context, TimeSpan window)
 	{
 		HttpContext http = context.HttpContext;
@@ -50,9 +55,9 @@ public static class AuthRateLimiting
 			.CreateLogger(typeof(AuthRateLimiting))
 			.LogWarning(
 			"Auth rate limit exceeded on {Method} {Path} from {RemoteAddress}",
-			http.Request.Method,
-			http.Request.Path,
-			ClientAddress(http));
+			SanitizeForLog(http.Request.Method),
+			SanitizeForLog(http.Request.Path.ToString()),
+			SanitizeForLog(ClientAddress(http)));
 
 		http.Response.Headers.RetryAfter = retryAfter.ToString(CultureInfo.InvariantCulture);
 		await Results.Problem(
