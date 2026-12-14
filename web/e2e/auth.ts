@@ -14,6 +14,7 @@ export async function signInAsE2eUser(page: Page) {
   await page.route("**/api/workflows", (route) => route.fulfill({ json: [] }));
   await page.route("**/api/runs?*", (route) => route.fulfill({ json: [] }));
   await page.route("**/api/runs", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/connections", (route) => route.fulfill({ json: [] }));
   await page.route("**/api/auth/me", (route) =>
     route.fulfill({
       json: {
