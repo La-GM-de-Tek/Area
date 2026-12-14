@@ -11,8 +11,8 @@ cd "$(git rev-parse --show-toplevel)"
 
 EXAMPLE_FILE=".env.example"
 
-# Variables fournies par les outils (Vite, Node, Expo, CI) ou réservées aux tests (E2E_BASE_URL : URL visée par Playwright).
-IGNORED_VARS=(MODE DEV PROD SSR BASE_URL NODE_ENV CI EXPO_OS E2E_BASE_URL)
+# Variables fournies par les outils (Vite, Node, Expo, CI) ou réservées aux tests (E2E_BASE_URL : URL visée par Playwright ; E2E_SERVER_CONTAINER : conteneur dont Playwright lit les logs).
+IGNORED_VARS=(MODE DEV PROD SSR BASE_URL NODE_ENV CI EXPO_OS E2E_BASE_URL E2E_SERVER_CONTAINER)
 
 COMPOSE_FILES=()
 for f in docker-compose.yml docker-compose.yaml compose.yml compose.yaml \
