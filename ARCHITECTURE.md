@@ -124,14 +124,17 @@ sequenceDiagram
     S->>DB: triggers à poller
     S->>C: PollAsync(curseur)
     C-->>S: événements + curseur
-    S->>DB: INSERT trigger_events ON CONFLICT DO NOTHING
-    S->>DB: INSERT runs pending
-    W->>DB: SELECT pending FOR UPDATE SKIP LOCKED
+    S->>DB: external_id déjà connus ?
+    S->>DB: INSERT trigger_events + runs pending, curseur (1 transaction)
+    W->>DB: 10 plus anciens pending
+    W->>DB: UPDATE status = running WHERE status = pending
     W->>W: exécute les nœuds
     W->>DB: node_runs
 ```
 
-- dédup : unique `(workflow_id, external_event_id)`
+- tout passe par EF Core (LINQ), aucun SQL écrit à la main ([ADR 5](docs/adr/ADR.md#5--deduplication-and-run-queue-through-ef-core-without-hand-written-sql))
+- dédup : lecture des `external_id` connus puis insertion des nouveaux ; unique `(workflow_id, external_id)` en garantie finale, conflit `23505` -> rollback, repris au poll suivant
+- prise d'un run : `ExecuteUpdate` conditionnel (`status = pending`), 1 ligne modifiée = run pris, 0 = candidat suivant
 - polling plutôt que webhooks : pas besoin d'URL publique
 - base comme file : pas de broker, plusieurs workers possibles
 
@@ -212,8 +215,9 @@ flowchart LR
 
 1. style d'architecture
 2. moteur de workflows
-3. polling + dédup vs webhooks
+3. polling + dédup vs webhooks (remplacé par 5)
 4. chiffrement des tokens
+5. dédup et file de runs via EF Core, sans SQL écrit à la main
 
 - [Modular Monolith with DDD (kgrzybek)](https://github.com/kgrzybek/modular-monolith-with-ddd)
 - [Vertical Slice Architecture (Jimmy Bogard)](https://jimmybogard.com/vertical-slice-architecture/)
