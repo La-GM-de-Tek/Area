@@ -43,42 +43,46 @@ export default function RegisterPage() {
   return (
     <AuthCard title={t("auth.register")}>
       <form className="grid gap-4" onSubmit={onSubmit}>
-        <label className="grid gap-1 font-medium">
-          {t("auth.username")}
-          <input
-            name="username"
-            autoComplete="username"
-            required
-            minLength={3}
-            maxLength={32}
-            pattern="[A-Za-z0-9._\-]{3,32}"
-            aria-describedby="username-rules"
-            className={inputClass}
-          />
+        <div className="grid gap-1">
+          <label className="grid gap-1 font-medium">
+            {t("auth.username")}
+            <input
+              name="username"
+              autoComplete="username"
+              required
+              minLength={3}
+              maxLength={32}
+              pattern="[A-Za-z0-9._\-]{3,32}"
+              aria-describedby="username-rules"
+              className={inputClass}
+            />
+          </label>
           <span id="username-rules" className="text-sm font-normal text-zinc-600">
             {t("auth.usernameRules")}
           </span>
-        </label>
+        </div>
         <label className="grid gap-1 font-medium">
           {t("auth.email")}
           <input name="email" type="email" autoComplete="email" required className={inputClass} />
         </label>
-        <label className="grid gap-1 font-medium">
-          {t("auth.password")}
-          <input
-            name="password"
-            type="password"
-            autoComplete="new-password"
-            required
-            minLength={8}
-            maxLength={128}
-            aria-describedby="password-rules"
-            className={inputClass}
-          />
+        <div className="grid gap-1">
+          <label className="grid gap-1 font-medium">
+            {t("auth.password")}
+            <input
+              name="password"
+              type="password"
+              autoComplete="new-password"
+              required
+              minLength={8}
+              maxLength={128}
+              aria-describedby="password-rules"
+              className={inputClass}
+            />
+          </label>
           <span id="password-rules" className="text-sm font-normal text-zinc-600">
             {t("auth.passwordRules")}
           </span>
-        </label>
+        </div>
         {register.isError && (
           <p role="alert" className="text-red-700">
             {t(authErrorKey(register.error, { 400: "auth.errors.invalid", 409: "auth.errors.taken" }))}

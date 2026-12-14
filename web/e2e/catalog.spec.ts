@@ -1,8 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { signInAsE2eUser } from "./auth";
 
 test("la page Services affiche le catalogue renvoyé par le serveur", async ({
   page,
 }) => {
+  await signInAsE2eUser(page);
   await page.goto("/connections");
 
   await expect(
@@ -20,6 +22,7 @@ test("la page Services affiche le catalogue renvoyé par le serveur", async ({
 test("la navigation principale mène aux pages de l'application", async ({
   page,
 }) => {
+  await signInAsE2eUser(page);
   await page.goto("/");
   await expect(page).toHaveURL(/\/workflows$/);
 

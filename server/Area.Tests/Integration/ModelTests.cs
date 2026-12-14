@@ -10,7 +10,10 @@ public class ModelTests
     {
         // No connection is opened: EF compares the model with the last migration snapshot.
         using var db = new AreaDbContext(
-            new DbContextOptionsBuilder<AreaDbContext>().UseNpgsql("Host=unused").Options);
+            new DbContextOptionsBuilder<AreaDbContext>()
+                .UseNpgsql("Host=unused")
+                .UseSnakeCaseNamingConvention()
+                .Options);
 
         Assert.False(
             db.Database.HasPendingModelChanges(),

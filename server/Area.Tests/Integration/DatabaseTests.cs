@@ -39,7 +39,10 @@ public class DatabaseTests(PostgresFixture postgres)
     }
 
     private AreaDbContext CreateContext() =>
-        new(new DbContextOptionsBuilder<AreaDbContext>().UseNpgsql(postgres.ConnectionString).Options);
+        new(new DbContextOptionsBuilder<AreaDbContext>()
+            .UseNpgsql(postgres.ConnectionString)
+            .UseSnakeCaseNamingConvention()
+            .Options);
 
     // Tables left behind by the migrations, EF's own bookkeeping tables excepted.
     private static Task<int> UserTableCount(AreaDbContext db) =>
