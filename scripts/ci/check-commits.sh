@@ -20,11 +20,35 @@ commitlint() {
 		--extends "$TOOLS_DIR/node_modules/@commitlint/config-conventional/lib/index.js" "$@"
 }
 
+# Commits déjà fusionnés dans dev avant que commitlint ne soit bloquant : les reformuler réécrirait l'historique partagé.
+LEGACY_COMMITS=(
+	aef880cf3e5949416beda64e461af4cad419e1de # add: swagger prevision (PR #31)
+)
+
+is_legacy() {
+	local sha="$1" legacy
+	for legacy in "${LEGACY_COMMITS[@]}"; do
+		[[ "$sha" == "$legacy"* ]] && return 0
+	done
+	return 1
+}
+
 errors=0
+failed=0
 
 echo "Commits de ${FROM} à ${TO} :"
 git log --format='  %h %s' "${FROM}..${TO}"
-if ! commitlint --from "$FROM" --to "$TO" --verbose; then
+# Les merges sont ignorés, comme le fait commitlint --from/--to.
+while read -r sha; do
+	if is_legacy "$sha"; then
+		echo "Ignoré (antérieur à commitlint) : $(git log -1 --format='%h %s' "$sha")"
+		continue
+	fi
+	if ! git log -1 --format=%B "$sha" | commitlint --verbose; then
+		failed=1
+	fi
+done < <(git rev-list --no-merges "${FROM}..${TO}")
+if ((failed)); then
 	echo "::error::Au moins un message de commit ne suit pas Conventional Commits (type: description, ex. « feat: add weather connector »). Corriger avec git rebase -i puis reword."
 	errors=1
 fi
