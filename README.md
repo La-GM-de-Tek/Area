@@ -50,11 +50,11 @@ cp .env.example .env # then fill in the values
 docker compose up --build # web on http://localhost:8081, server on http://localhost:8080, PostgreSQL on localhost:5432
 ```
 
-| Endpoint               | What                                               |
-| ---------------------- | -------------------------------------------------- |
-| `GET /about.json`      | Service catalog (`docs/schemas/about.schema.json`) |
-| `GET /health`          | `200` when the database is reachable               |
-| `GET /openapi/v1.json` | OpenAPI document                                   |
+| Endpoint               | What                                                           |
+| ---------------------- | -------------------------------------------------------------- |
+| `GET /about.json`      | Service catalog (`docs/schemas/about.schema.json`)             |
+| `GET /health`          | `200` when the database is reachable                           |
+| `GET /openapi/v1.json` | OpenAPI document                                               |
 | `/auth/...`            | Accounts and login, see [docs/openapi.yaml](docs/openapi.yaml) |
 
 ### Confirmation emails

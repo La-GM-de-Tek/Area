@@ -7,31 +7,20 @@ namespace Area.Server.Infra.Entities;
 public sealed class WorkflowEntity
 {
 	public Guid Id { get; set; }
-
 	public Guid UserId { get; set; }
-
 	public required string Name { get; set; }
-
 	public bool Enabled { get; set; }
-
 	public required string TriggerType { get; set; }
 
 	public Dictionary<string, string> TriggerParams { get; set; } = [];
 
 	public string? TriggerCursor { get; set; }
-
 	public int TriggerRevision { get; set; }
-
 	public string? ConditionLeft { get; set; }
-
 	public string? ConditionOp { get; set; }
-
 	public string? ConditionRight { get; set; }
-
 	public DateTimeOffset CreatedAt { get; set; }
-
 	public DateTimeOffset UpdatedAt { get; set; }
-
 	public List<NodeEntity> Nodes { get; set; } = [];
 
 	public Workflow ToWorkflow() =>

@@ -28,22 +28,16 @@ public static class Fakes
 public sealed class FakeConnector(string id, IReadOnlyList<ITrigger> triggers, IReadOnlyList<IReaction> reactions) : IConnector
 {
     public string Id => id;
-
     public AuthKind Auth => AuthKind.None;
-
     public IReadOnlyList<ITrigger> Triggers => triggers;
-
     public IReadOnlyList<IReaction> Reactions => reactions;
 }
 
 public sealed class FakeTrigger(string id, ParamSchema parameters, IReadOnlyList<string> outputs) : ITrigger
 {
     public string Id => id;
-
     public string Description => id;
-
     public ParamSchema Params => parameters;
-
     public IReadOnlyList<string> Outputs => outputs;
 
     public Task<PollResult> PollAsync(TriggerContext ctx, CancellationToken ct) => Task.FromResult(new PollResult([], ctx.Cursor));
@@ -58,11 +52,8 @@ public sealed class RecordingReaction(
     public List<ReactionContext> Calls { get; } = [];
 
     public string Id => id;
-
     public string Description => id;
-
     public ParamSchema Params => parameters;
-
     public IReadOnlyList<string> Outputs => outputs;
 
     public Task<NodeOutput> ExecuteAsync(ReactionContext ctx, CancellationToken ct)
