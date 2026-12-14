@@ -12,6 +12,7 @@ public static class InfraServiceCollectionExtensions
         services.AddSingleton(TimeProvider.System);
         services.AddDbContext<AreaDbContext>(options => options.UseNpgsql(connectionString));
         services.AddHealthChecks().AddDbContextCheck<AreaDbContext>("database");
+        services.AddHostedService<DatabaseMigrator>();
         return services;
     }
 
