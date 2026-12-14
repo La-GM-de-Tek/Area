@@ -116,6 +116,7 @@ npm start # scan the QR code with Expo Go
 ```sh
 npm run lint      # ESLint
 npm run typecheck # TypeScript
+npm test          # Jest
 ```
 
 ## Documentation
