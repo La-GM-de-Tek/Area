@@ -7,6 +7,7 @@ Each record keeps the reason behind an important architecture choice. A record i
 | [1](#1--modular-monolith-split-by-feature) | Modular monolith split by feature | Accepted | 2026-12-04 |
 | [2](#2--workflow-engine-linear-chain-and-one-condition) | Workflow engine: linear chain and one condition | Accepted | 2026-12-04 |
 | [3](#3--hooks-by-polling-with-deduplication-run-queue-in-the-database) | Hooks by polling with deduplication, run queue in the database | [Superseded by 5](#5--deduplication-and-run-queue-through-ef-core-without-hand-written-sql) | 2026-12-04 |
+| [4](#4--external-identities-linked-to-local-accounts-by-verified-email) | External identities linked to local accounts by verified email | Accepted | 2026-12-13 |
 | [5](#5--deduplication-and-run-queue-through-ef-core-without-hand-written-sql) | Deduplication and run queue through EF Core, without hand-written SQL | Accepted | 2026-12-14 |
 
 ## 1 — Modular monolith split by feature
@@ -70,6 +71,32 @@ Each record keeps the reason behind an important architecture choice. A record i
 **Decision.** A `HookScheduler` polls each trigger (`ITrigger.PollAsync`) with a cursor and gets the new events and the next cursor. A unique constraint on `(workflow_id, external_event_id)` with `ON CONFLICT DO NOTHING` drops events already seen. A new event creates a `pending` run. A `RunWorker` takes runs with `SELECT ... FOR UPDATE SKIP LOCKED`, so several workers never take the same run.
 
 **Consequences.** No public URL and no broker to deploy. Deduplication is guaranteed by the database. Accepted: an event is seen at best on the next poll, and every poll calls the service API.
+
+## 4 — External identities linked to local accounts by verified email
+
+- Date: 2026-12-13
+- Status: Accepted
+
+**Why a record.** The subject asks that the way external identities are linked to local users be documented. The rule decides who gets into which account: a wrong rule hands an account to someone else.
+
+**Context.** Users log in with a username and password, or with Google (OpenID Connect). The same person may do both, in any order. An email address is not proof of anything unless someone checked it: the local account confirms it by mail, Google says so in the `email_verified` claim. Google's `sub` claim identifies a Google account for good; its email can change.
+
+**Alternatives.**
+
+| Option | Why rejected here |
+| --- | --- |
+| Never link, one account per login method | The same person ends up with two accounts and two sets of workflows. |
+| Link on any matching email | Anyone could type a victim's address at a provider that does not check it and get the victim's account. |
+| Link only from a settings page, while logged in | Safest, but needs a screen and a route on both clients that the MVP does not have. Can be added later on top of this rule. |
+
+**Decision.** Table `user_identities`, unique on `(provider, subject)`, each row pointing to a `users` row. On an OpenID Connect login:
+
+1. The `(provider, sub)` pair is already known: log into its user. The email is not looked at.
+2. Otherwise, if the provider says the email is verified and a local account has the same email (case-insensitive): link the identity to it. If that account was never confirmed, its password is removed and it becomes confirmed.
+3. Otherwise, if the email belongs to a local account but is not verified: refuse (`error=account_exists`).
+4. Otherwise: create an account, confirmed if the email is verified, without a password, named after the part of the email before the `@` (only `a-z 0-9 . _ -` kept), with `2`, `3`... appended if taken.
+
+**Consequences.** One account per person whatever the login method. Step 2 stops account squatting: whoever registers someone else's address first never proved owning it, so their password is dropped when the real owner arrives through Google. Accepted: an account created through Google has no password and can only log in through Google (a "set a password" route can be added later). Accepted: a user whose Google email changes keeps their account (step 1) but the local email is not updated.
 
 ## 5 — Deduplication and run queue through EF Core, without hand-written SQL
 

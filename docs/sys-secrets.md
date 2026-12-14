@@ -35,7 +35,7 @@ Chaque variable lue par le code ou par `docker-compose.yml` est déclarée dans 
 bash scripts/ci/check-env-example.sh
 ```
 
-Résultat attendu : `.env.example OK : 5 variable(s) déclarée(s) et décrite(s), aucune variable manquante.`
+Résultat attendu : `.env.example OK : 11 variable(s) déclarée(s) et décrite(s), aucune variable manquante.`
 
 ## 3. Un clone neuf démarre avec le fichier d'exemple
 
@@ -65,7 +65,7 @@ docker history --no-trunc area-server | grep -i -e password -e key
 docker compose exec server sh -c 'ls -a /app | grep -i env'
 ```
 
-Résultat attendu : aucune variable `POSTGRES_PASSWORD` ni `TOKEN_ENCRYPTION_KEY` dans les images, aucune ligne pour les deux dernières commandes.
+Résultat attendu : aucune variable `POSTGRES_PASSWORD`, `TOKEN_ENCRYPTION_KEY` ni `GOOGLE_CLIENT_SECRET` ni `SMTP_PASSWORD` dans les images, aucune ligne pour les deux dernières commandes.
 
 ## 5. Aucun secret dans les logs
 

@@ -13,7 +13,7 @@ Example: _"when a PR is merged on GitHub, send a Discord message"_.
 > This is an **Epitech** project. Don't copy this code as is: it won't help you learn, and it will be flagged as cheating.
 
 > [!NOTE]
-> Work in progress. The back-end, web and mobile skeletons, the service catalog and the CI exist so far.
+> Work in progress. The back-end, web and mobile skeletons, the service catalog, the CI and the web login (password or Google) exist so far.
 
 ## How it works
 
@@ -55,6 +55,29 @@ docker compose up --build # web on http://localhost:8081, server on http://local
 | `GET /about.json`      | Service catalog (`docs/schemas/about.schema.json`) |
 | `GET /health`          | `200` when the database is reachable               |
 | `GET /openapi/v1.json` | OpenAPI document                                   |
+| `/auth/...`            | Accounts and login, see [docs/openapi.yaml](docs/openapi.yaml) |
+
+### Confirmation emails
+
+Password accounts are confirmed by a link sent by email, so the server needs an SMTP account to send from. Without `SMTP_USER` and `SMTP_PASSWORD`, no mail is sent and these accounts cannot log in (the server logs why). With Gmail:
+
+1. Use a Google account for the project and turn on [2-Step Verification](https://myaccount.google.com/security).
+2. Create an [app password](https://myaccount.google.com/apppasswords). School and work accounts may not allow it.
+3. In `.env`, set `SMTP_USER` to the Gmail address and `SMTP_PASSWORD` to the 16 characters without spaces. Leave `SMTP_HOST` (the mail server's name, `smtp.gmail.com`, not your address) and `SMTP_PORT` as they are. Then run `docker compose up -d --force-recreate server web`.
+
+Another provider works too: set `SMTP_HOST` and `SMTP_PORT` (STARTTLS), and use an email address as `SMTP_USER`, as it is also the sender. The link points to the web client on `localhost`, so open it on the computer running the app.
+
+### Google login
+
+Off until `GOOGLE_CLIENT_ID` is set: the "Continue with Google" button then gets a 404. To turn it on:
+
+1. In the [Google Cloud console](https://console.cloud.google.com/), create a project.
+2. **Google Auth Platform → Branding**: app name and support email. **Audience**: _External_. While the app is in _Testing_, only the accounts listed under **Test users** can log in: add the team's.
+3. **Clients → Create client**, type **Web application**, with this **Authorized redirect URI** (exactly):
+   `http://localhost:8080/auth/oidc/google/callback`
+4. Put the client ID and secret in `.env` (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`), then run `docker compose up -d --force-recreate server web`.
+
+Only the `openid email profile` scopes are asked: no Google verification needed. How a Google account is matched to a local account: [ADR 4](docs/adr/ADR.md#4--external-identities-linked-to-local-accounts-by-verified-email).
 
 ### Back-end
 
@@ -63,12 +86,12 @@ See [server/README.md](server/README.md).
 ```sh
 docker compose up -d db # only the database
 cd server
-set -a && . ../.env && set +a # same POSTGRES_* variables as docker compose
+set -a && . ../.env && set +a # same variables as docker compose
 dotnet run --project Area.Server # http://localhost:8080
 ```
 
 ```sh
-dotnet test                         # unit + endpoint tests
+dotnet test                         # unit + endpoint tests (auth tests start PostgreSQL in Docker)
 dotnet format --verify-no-changes   # style, as in CI
 ```
 
@@ -93,6 +116,7 @@ npm start # scan the QR code with Expo Go
 ```sh
 npm run lint      # ESLint
 npm run typecheck # TypeScript
+npm test          # Jest
 ```
 
 ## Documentation

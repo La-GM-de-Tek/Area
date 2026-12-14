@@ -91,12 +91,11 @@ server/
 │   │   ├── Runs/                       routes /runs et DTO
 │   │   └── Catalog/                    /about.json
 │   ├── Infra/
-│   │   ├── AreaDbContext.cs            tables EF Core, nommage snake_case
+│   │   ├── AreaDbContext.cs            tables EF Core
 │   │   ├── Entities/                   une entité par table + sa configuration
 │   │   ├── JsonColumn.cs               stockage des dictionnaires en jsonb
-│   │   ├── DatabaseMigrator.cs         applique les migrations au démarrage
-│   │   └── AreaDbContextFactory.cs     permet `dotnet ef` sans base ni variables d'environnement
-│   └── Migrations/                     migrations générées par `dotnet ef`
+│   │   ├── AreaDbContextFactory.cs     permet `dotnet ef` sans base ni variables d'environnement
+│   │   └── Migrations/                 migrations générées par `dotnet ef`
 └── Area.Tests/
     ├── Core/                           registre, templating, condition, validation, moteur
     ├── Connectors/                     Timer, Weather, console.print
@@ -348,7 +347,7 @@ Un arrêt du serveur (annulation du `CancellationToken`) n'est pas transformé e
 
 ## 7. Base de données
 
-Les tables sont créées par la migration `AddWorkflows` (`Area.Server/Migrations/`), appliquée automatiquement au démarrage par `Infra/DatabaseMigrator.cs`. Les noms suivent la convention snake_case (`EFCore.NamingConventions`). Le scheduler et le worker passent uniquement par EF Core (LINQ, `SaveChangesAsync`, `ExecuteUpdateAsync`) : aucune requête SQL n'est écrite à la main.
+Les tables sont créées par la migration `AddWorkflows` (`Area.Server/Infra/Migrations/`, après `InitialAuth`), appliquée automatiquement au démarrage par `MigrateDatabaseAsync` (`Infra/InfraServiceCollectionExtensions.cs`, désactivable avec `Database:MigrateOnStartup=false`). Les noms suivent la convention snake_case (`EFCore.NamingConventions`). Le scheduler et le worker passent uniquement par EF Core (LINQ, `SaveChangesAsync`, `ExecuteUpdateAsync`) : aucune requête SQL n'est écrite à la main.
 
 ```mermaid
 erDiagram
@@ -377,7 +376,7 @@ Depuis `server/`, avec l'outil déclaré dans `dotnet-tools.json` :
 
 ```sh
 dotnet tool restore
-dotnet ef migrations add <NomDuChangement> --project Area.Server
+dotnet ef migrations add <NomDuChangement> --project Area.Server --output-dir Infra/Migrations
 ```
 
 Aucune base ni variable d'environnement n'est nécessaire : `AreaDbContextFactory` fournit le contexte à `dotnet ef`. La migration sera appliquée au prochain démarrage du serveur.
@@ -605,7 +604,7 @@ dotnet test
 | `Connectors/PrintReactionTests.cs`  | `console.print` écrit le message et le renvoie.                                                                                           |
 | `Features/WorkflowEndpointTests.cs` | Réponse `400` Problem Details, paramètres objets refusés, `console` dans le catalogue.                                                    |
 
-`Core/Fakes.cs` fournit un faux service `test` (Action `test.tick`, REAction `test.echo`) pour tester le cœur sans service réel. Ces tests n'ont pas besoin de base : la fabrique de test (`AboutEndpointTests.Factory`) retire le migrateur, le scheduler et le worker.
+`Core/Fakes.cs` fournit un faux service `test` (Action `test.tick`, REAction `test.echo`) pour tester le cœur sans service réel. Ces tests n'ont pas besoin de base : la fabrique de test (`AboutEndpointTests.Factory`) désactive les migrations au démarrage et retire le scheduler et le worker.
 
 ### Test manuel de bout en bout avec `console.print`
 

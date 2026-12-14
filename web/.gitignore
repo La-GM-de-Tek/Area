@@ -2,3 +2,5 @@ node_modules/
 dist/
 *.tsbuildinfo
 src/api/schema.d.ts
+test-results/
+playwright-report/

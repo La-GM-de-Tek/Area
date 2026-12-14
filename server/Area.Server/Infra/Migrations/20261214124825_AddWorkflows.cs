@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Area.Server.Migrations
+namespace Area.Server.Infra.Migrations
 {
     /// <inheritdoc />
     public partial class AddWorkflows : Migration
