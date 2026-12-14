@@ -59,4 +59,24 @@ public class AboutEndpointTests : IClassFixture<AboutEndpointTests.Factory>
 		);
 		Assert.Contains("every_day_at", actions);
 	}
+
+	[Fact]
+	public async Task Lists_the_outputs_of_each_component()
+	{
+		HttpClient client = _factory.CreateClient();
+
+		using JsonDocument json = JsonDocument.Parse(await client.GetStringAsync("/about.json"));
+		JsonElement.ArrayEnumerator services = json.RootElement.GetProperty("server").GetProperty("services").EnumerateArray();
+
+		JsonElement console = Assert.Single(services, s => s.GetProperty("name").GetString() == "console");
+		JsonElement print = Assert.Single(console.GetProperty("reactions").EnumerateArray());
+		Assert.Equal("print", print.GetProperty("name").GetString());
+		Assert.Equal(["message"], print.GetProperty("outputs").EnumerateArray().Select(o => o.GetString()));
+
+		JsonElement timer = Assert.Single(services, s => s.GetProperty("name").GetString() == "timer");
+		JsonElement everyDay = Assert.Single(
+			timer.GetProperty("actions").EnumerateArray(),
+			a => a.GetProperty("name").GetString() == "every_day_at");
+		Assert.Contains("time", everyDay.GetProperty("outputs").EnumerateArray().Select(o => o.GetString()));
+	}
 }

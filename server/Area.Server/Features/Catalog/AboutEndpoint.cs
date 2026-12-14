@@ -31,14 +31,15 @@ public static class AboutEndpoint
     private static ServiceDto ToDto(IConnector connector) =>
         new(
             connector.Id,
-            [.. connector.Triggers.Select(t => ToDto(t.Id, t.Description, t.Params))],
-            [.. connector.Reactions.Select(r => ToDto(r.Id, r.Description, r.Params))]);
+            [.. connector.Triggers.Select(t => ToDto(t.Id, t.Description, t.Params, t.Outputs))],
+            [.. connector.Reactions.Select(r => ToDto(r.Id, r.Description, r.Params, r.Outputs))]);
 
-    private static ComponentDto ToDto(string id, string description, ParamSchema schema) =>
+    private static ComponentDto ToDto(string id, string description, ParamSchema schema, IReadOnlyList<string> outputs) =>
         new(
             id,
             description,
-            [.. schema.Fields.Select(f => new ParameterDto(f.Name, f.Type, f.Description, f.Required))]);
+            [.. schema.Fields.Select(f => new ParameterDto(f.Name, f.Type, f.Description, f.Required))],
+            outputs);
 }
 
 public sealed record AboutResponse(ClientInfo Client, ServerInfo Server);
@@ -51,6 +52,10 @@ public sealed record ServerInfo(
 
 public sealed record ServiceDto(string Name, IReadOnlyList<ComponentDto> Actions, IReadOnlyList<ComponentDto> Reactions);
 
-public sealed record ComponentDto(string Name, string Description, IReadOnlyList<ParameterDto> Parameters);
+public sealed record ComponentDto(
+    string Name,
+    string Description,
+    IReadOnlyList<ParameterDto> Parameters,
+    IReadOnlyList<string> Outputs);
 
 public sealed record ParameterDto(string Name, string Type, string Description, bool Required);
