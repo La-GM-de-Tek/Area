@@ -9,7 +9,7 @@ public sealed class DateReachedTrigger(TimeProvider time) : ITrigger
 
     public string Description => "Fires once, when the given date and time is reached.";
 
-    public ParamSchema Params { get; } = new([new ParamDefinition("at", "datetime", "Date and time, ISO 8601.")]);
+    public ParamSchema Params { get; } = new([new ParamDefinition("at", ParamTypes.DateTime, "Date and time, ISO 8601.")]);
 
     public IReadOnlyList<string> Outputs { get; } = ["date", "time"];
 

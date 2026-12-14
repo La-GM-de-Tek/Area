@@ -9,7 +9,7 @@ public sealed class EveryDayAtTrigger(TimeProvider time) : ITrigger
 
     public string Description => "Fires every day at the given time (UTC).";
 
-    public ParamSchema Params { get; } = new([new ParamDefinition("time", "time", "Time of day, HH:mm (UTC).")]);
+    public ParamSchema Params { get; } = new([new ParamDefinition("time", ParamTypes.Time, "Time of day, HH:mm (UTC).")]);
 
     public IReadOnlyList<string> Outputs { get; } = ["date", "time"];
 

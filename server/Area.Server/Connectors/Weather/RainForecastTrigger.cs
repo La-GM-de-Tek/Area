@@ -9,7 +9,7 @@ public sealed class RainForecastTrigger(OpenMeteo meteo) : ITrigger
 
     public string Description => "Fires when rain is forecast tomorrow in the given city.";
 
-    public ParamSchema Params { get; } = new([new ParamDefinition("city", "string", "City name, e.g. Paris.")]);
+    public ParamSchema Params { get; } = new([new ParamDefinition("city", ParamTypes.String, "City name, e.g. Paris.")]);
 
     public IReadOnlyList<string> Outputs { get; } = ["city", "date", "rain_mm"];
 
