@@ -59,7 +59,13 @@ docker compose up --build # web on http://localhost:8081, server on http://local
 
 ### Confirmation emails
 
-Password accounts are confirmed by a link sent by email, so the server needs an SMTP account to send from. Without `SMTP_USER` and `SMTP_PASSWORD`, no mail is sent and these accounts cannot log in (the server logs why). With Gmail:
+Password accounts are confirmed by a link sent by email. When `SMTP_USER` is empty (the default in `.env.example`), the server does not send the mail: it prints it, link included, in its logs. Open that link to confirm the account:
+
+```sh
+docker compose logs server | grep -A6 'mail to'
+```
+
+To send real mails, the server needs an SMTP account. With Gmail:
 
 1. Use a Google account for the project and turn on [2-Step Verification](https://myaccount.google.com/security).
 2. Create an [app password](https://myaccount.google.com/apppasswords). School and work accounts may not allow it.

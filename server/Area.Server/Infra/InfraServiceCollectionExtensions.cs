@@ -15,7 +15,15 @@ public static class InfraServiceCollectionExtensions
 				.UseNpgsql(connectionString)
 				.UseSnakeCaseNamingConvention());
 		services.AddHealthChecks().AddDbContextCheck<AreaDbContext>("database");
-		services.AddSingleton<IEmailSender, SmtpEmailSender>();
+		if (string.IsNullOrEmpty(config["SMTP_USER"]))
+		{
+			services.AddSingleton<IEmailSender, LogEmailSender>();
+		}
+		else
+		{
+			services.AddSingleton<IEmailSender, SmtpEmailSender>();
+		}
+
 		return services;
 	}
 

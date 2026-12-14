@@ -37,7 +37,7 @@ set -a && . ../.env && set +a        # variables from .env
 dotnet run --project Area.Server     # http://localhost:8080
 ```
 
-The server reads `POSTGRES_HOST`, `POSTGRES_PORT` (default `5432`), `POSTGRES_DB`, `POSTGRES_USER` and `POSTGRES_PASSWORD`, and optionally `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (see [.env.example](../.env.example)). Confirmation emails are sent through `SMTP_HOST` and `SMTP_PORT` (default Gmail, port `587`, STARTTLS) with `SMTP_USER` and `SMTP_PASSWORD` (see the [main README](../README.md#confirmation-emails)). The `Auth` section of `appsettings.json` holds the public URLs, the allow list of OpenID Connect redirect URIs and the lifetimes; `RateLimiting:Auth` holds the limits.
+The server reads `POSTGRES_HOST`, `POSTGRES_PORT` (default `5432`), `POSTGRES_DB`, `POSTGRES_USER` and `POSTGRES_PASSWORD`, and optionally `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (see [.env.example](../.env.example)). Confirmation emails are sent through `SMTP_HOST` and `SMTP_PORT` (default Gmail, port `587`, STARTTLS) with `SMTP_USER` and `SMTP_PASSWORD` (see the [main README](../README.md#confirmation-emails)); with `SMTP_USER` empty, they are printed in the logs instead (`Infra/Email/LogEmailSender.cs`). The `Auth` section of `appsettings.json` holds the public URLs, the allow list of OpenID Connect redirect URIs and the lifetimes; `RateLimiting:Auth` holds the limits.
 
 Migrations are applied at startup. To add one after changing an entity:
 
