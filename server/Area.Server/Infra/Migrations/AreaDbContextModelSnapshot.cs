@@ -533,11 +533,18 @@ namespace Area.Server.Infra.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id")
                         .HasName("pk_workflows");
 
                     b.HasIndex("Enabled")
                         .HasDatabaseName("ix_workflows_enabled");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_workflows_user_id");
 
                     b.ToTable("workflows", (string)null);
                 });
@@ -635,6 +642,16 @@ namespace Area.Server.Infra.Migrations
                         .HasConstraintName("fk_user_identities_users_user_id");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Area.Server.Infra.Entities.WorkflowEntity", b =>
+                {
+                    b.HasOne("Area.Server.Infra.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_workflows_users_user_id");
                 });
 
             modelBuilder.Entity("Area.Server.Infra.Entities.RunEntity", b =>

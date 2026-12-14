@@ -1,4 +1,6 @@
+using System.Security.Claims;
 using Area.Core.Workflows;
+using Area.Server.Features.Auth;
 using Area.Server.Infra;
 using Area.Server.Infra.Entities;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -12,7 +14,7 @@ public static class WorkflowEndpoints
 
     public static IEndpointRouteBuilder MapWorkflows(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/workflows").WithTags("Workflows");
+        var group = app.MapGroup("/workflows").WithTags("Workflows").RequireAuthorization();
         group.MapGet(string.Empty, List).WithName("ListWorkflows");
         group.MapPost(string.Empty, Create).WithName("CreateWorkflow");
         group.MapGet("/{id:guid}", Get).WithName("GetWorkflow");
@@ -22,17 +24,25 @@ public static class WorkflowEndpoints
         return app;
     }
 
-    private static async Task<Ok<List<WorkflowDto>>> List(AreaDbContext db, CancellationToken ct)
+    private static async Task<Ok<List<WorkflowDto>>> List(ClaimsPrincipal user, AreaDbContext db, CancellationToken ct)
     {
-        var workflows = await db.Workflows.AsNoTracking().Include(w => w.Nodes).OrderBy(w => w.CreatedAt).ToListAsync(ct);
+        var userId = user.UserId();
+        var workflows = await db.Workflows
+            .AsNoTracking()
+            .Include(w => w.Nodes)
+            .Where(w => w.UserId == userId)
+            .OrderBy(w => w.CreatedAt)
+            .ToListAsync(ct);
         return TypedResults.Ok(workflows.Select(WorkflowDto.From).ToList());
     }
 
-    private static async Task<Results<Ok<WorkflowDto>, NotFound>> Get(Guid id, AreaDbContext db, CancellationToken ct) =>
-        await Find(db, id, ct) is { } workflow ? TypedResults.Ok(WorkflowDto.From(workflow)) : TypedResults.NotFound();
+    private static async Task<Results<Ok<WorkflowDto>, NotFound>> Get(
+        Guid id, ClaimsPrincipal user, AreaDbContext db, CancellationToken ct) =>
+        await Find(db, user, id, ct) is { } workflow ? TypedResults.Ok(WorkflowDto.From(workflow)) : TypedResults.NotFound();
 
     private static async Task<Results<Created<WorkflowDto>, ValidationProblem>> Create(
         WorkflowInput input,
+        ClaimsPrincipal user,
         AreaDbContext db,
         WorkflowValidator validator,
         TimeProvider time,
@@ -47,6 +57,7 @@ public static class WorkflowEndpoints
         var entity = new WorkflowEntity
         {
             Id = Guid.CreateVersion7(),
+            UserId = user.UserId(),
             Name = input.Name!.Trim(),
             Enabled = input.Enabled ?? true,
             TriggerType = string.Empty,
@@ -63,6 +74,7 @@ public static class WorkflowEndpoints
     private static async Task<Results<Ok<WorkflowDto>, NotFound, ValidationProblem>> Update(
         Guid id,
         WorkflowInput input,
+        ClaimsPrincipal user,
         AreaDbContext db,
         WorkflowValidator validator,
         TimeProvider time,
@@ -73,7 +85,7 @@ public static class WorkflowEndpoints
             return TypedResults.ValidationProblem(errors);
         }
 
-        if (await Find(db, id, ct, tracked: true) is not { } entity)
+        if (await Find(db, user, id, ct, tracked: true) is not { } entity)
         {
             return TypedResults.NotFound();
         }
@@ -90,6 +102,7 @@ public static class WorkflowEndpoints
     private static async Task<Results<Ok<WorkflowDto>, NotFound, ValidationProblem>> SetEnabled(
         Guid id,
         EnabledInput input,
+        ClaimsPrincipal user,
         AreaDbContext db,
         TimeProvider time,
         CancellationToken ct)
@@ -99,7 +112,7 @@ public static class WorkflowEndpoints
             return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["enabled"] = ["Required."] });
         }
 
-        if (await Find(db, id, ct, tracked: true) is not { } entity)
+        if (await Find(db, user, id, ct, tracked: true) is not { } entity)
         {
             return TypedResults.NotFound();
         }
@@ -111,13 +124,21 @@ public static class WorkflowEndpoints
         return TypedResults.Ok(WorkflowDto.From(entity));
     }
 
-    private static async Task<Results<NoContent, NotFound>> Delete(Guid id, AreaDbContext db, CancellationToken ct) =>
-        await db.Workflows.Where(w => w.Id == id).ExecuteDeleteAsync(ct) > 0 ? TypedResults.NoContent() : TypedResults.NotFound();
+    private static async Task<Results<NoContent, NotFound>> Delete(
+        Guid id, ClaimsPrincipal user, AreaDbContext db, CancellationToken ct)
+    {
+        var userId = user.UserId();
+        var deleted = await db.Workflows.Where(w => w.Id == id && w.UserId == userId).ExecuteDeleteAsync(ct);
+        return deleted > 0 ? TypedResults.NoContent() : TypedResults.NotFound();
+    }
 
-    private static Task<WorkflowEntity?> Find(AreaDbContext db, Guid id, CancellationToken ct, bool tracked = false)
+    // Another user's workflow is reported as missing, never as forbidden, so ids reveal nothing.
+    private static Task<WorkflowEntity?> Find(
+        AreaDbContext db, ClaimsPrincipal user, Guid id, CancellationToken ct, bool tracked = false)
     {
         var query = tracked ? db.Workflows : db.Workflows.AsNoTracking();
-        return query.Include(w => w.Nodes).FirstOrDefaultAsync(w => w.Id == id, ct);
+        var userId = user.UserId();
+        return query.Include(w => w.Nodes).FirstOrDefaultAsync(w => w.Id == id && w.UserId == userId, ct);
     }
 
     private static bool TryParse(

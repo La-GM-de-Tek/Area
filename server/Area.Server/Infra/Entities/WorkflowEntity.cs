@@ -8,6 +8,8 @@ public sealed class WorkflowEntity
 {
 	public Guid Id { get; set; }
 
+	public Guid UserId { get; set; }
+
 	public required string Name { get; set; }
 
 	public bool Enabled { get; set; }
@@ -88,6 +90,8 @@ public sealed class WorkflowEntityConfiguration : IEntityTypeConfiguration<Workf
 		builder.Property(w => w.TriggerParams).HasJsonConversion();
 		builder.Property(w => w.ConditionOp).HasMaxLength(20);
 		builder.HasIndex(w => w.Enabled);
+		builder.HasIndex(w => w.UserId);
+		builder.HasOne<User>().WithMany().HasForeignKey(w => w.UserId).OnDelete(DeleteBehavior.Cascade);
 		builder.HasMany(w => w.Nodes).WithOne().HasForeignKey(n => n.WorkflowId).OnDelete(DeleteBehavior.Cascade);
 	}
 }

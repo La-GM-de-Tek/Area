@@ -1,4 +1,6 @@
+using System.Security.Claims;
 using System.Text.Json.Serialization;
+using Area.Server.Features.Auth;
 using Area.Server.Infra;
 using Area.Server.Infra.Entities;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -12,15 +14,16 @@ public static class RunEndpoints
 
     public static IEndpointRouteBuilder MapRuns(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/runs").WithTags("Runs");
+        var group = app.MapGroup("/runs").WithTags("Runs").RequireAuthorization();
         group.MapGet(string.Empty, List).WithName("ListRuns");
         group.MapGet("/{id:guid}", Get).WithName("GetRun");
         return app;
     }
 
-    private static async Task<Ok<List<RunDto>>> List(Guid? workflowId, AreaDbContext db, CancellationToken ct)
+    private static async Task<Ok<List<RunDto>>> List(
+        Guid? workflowId, ClaimsPrincipal user, AreaDbContext db, CancellationToken ct)
     {
-        var query = db.Runs.AsNoTracking().Include(r => r.Nodes).AsQueryable();
+        IQueryable<RunEntity> query = Owned(db, user).Include(r => r.Nodes);
         if (workflowId is { } id)
         {
             query = query.Where(r => r.WorkflowId == id);
@@ -30,10 +33,18 @@ public static class RunEndpoints
         return TypedResults.Ok(runs.Select(RunDto.From).ToList());
     }
 
-    private static async Task<Results<Ok<RunDto>, NotFound>> Get(Guid id, AreaDbContext db, CancellationToken ct) =>
-        await db.Runs.AsNoTracking().Include(r => r.Nodes).FirstOrDefaultAsync(r => r.Id == id, ct) is { } run
+    private static async Task<Results<Ok<RunDto>, NotFound>> Get(
+        Guid id, ClaimsPrincipal user, AreaDbContext db, CancellationToken ct) =>
+        await Owned(db, user).Include(r => r.Nodes).FirstOrDefaultAsync(r => r.Id == id, ct) is { } run
             ? TypedResults.Ok(RunDto.From(run))
             : TypedResults.NotFound();
+
+    // Runs of the user's workflows only: another user's run is reported as missing.
+    private static IQueryable<RunEntity> Owned(AreaDbContext db, ClaimsPrincipal user)
+    {
+        var userId = user.UserId();
+        return db.Runs.AsNoTracking().Where(r => db.Workflows.Any(w => w.Id == r.WorkflowId && w.UserId == userId));
+    }
 }
 
 public sealed record RunDto(
