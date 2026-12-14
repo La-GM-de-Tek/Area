@@ -43,10 +43,11 @@ paths:
       operationId: register
       summary: Create an account
       description: |
-        The account cannot log in until it is confirmed. A confirmation token is sent
-        to the email address.
+        The account cannot log in until it is confirmed. A confirmation link
+        (`<web>/confirm?token=...`) is sent to the email address.
 
-        Rate limited (limits to be decided).
+        Rate limited with the other unauthenticated `/auth` routes: 20 requests per minute per IP
+        address (`RateLimiting:Auth` in `appsettings.json`), then 429 with `Retry-After`.
       security: []
       requestBody:
         required: true
@@ -74,9 +75,10 @@ paths:
       summary: Confirm an account
       description: |
         The confirmation email links to the web client, which sends the token here.
-        A token expires and works only once.
+        A token expires after 24 hours and works only once. Only the last link sent works.
 
-        Rate limited (limits to be decided).
+        Rate limited with the other unauthenticated `/auth` routes: 20 requests per minute per IP
+        address (`RateLimiting:Auth` in `appsettings.json`), then 429 with `Retry-After`.
       security: []
       requestBody:
         required: true
@@ -95,7 +97,12 @@ paths:
       operationId: login
       summary: Log in with username and password
       description: |
-        Rate limited (limits to be decided). A limit never locks an account permanently.
+        The username is case-insensitive. An account created through OpenID Connect has no
+        password and cannot log in here.
+
+        Rate limited with the other unauthenticated `/auth` routes: 20 requests per minute per IP
+        address (`RateLimiting:Auth` in `appsettings.json`), then 429 with `Retry-After`.
+        A limit never locks an account: the next minute starts from zero.
       security: []
       requestBody:
         required: true
@@ -115,7 +122,9 @@ paths:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
         "403":
-          description: Account not confirmed. Only returned when the password is correct.
+          description: >-
+            Account not confirmed. Only returned when the password is correct. A new
+            confirmation link is sent by email, so an expired link never blocks the account.
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
@@ -161,10 +170,13 @@ paths:
       summary: Send the browser to the identity provider
       description: |
         Opened as a page (system browser on mobile), not called with `fetch`.
-        The server creates a `state` and its own PKCE verifier for the provider.
-        Both expire and work only once.
+        The server creates a `state`, a nonce and its own PKCE verifier for the provider.
+        They expire after 10 minutes and work only once.
 
-        Rate limited (limits to be decided).
+        Returns 404 for a provider that is not configured (Google needs `GOOGLE_CLIENT_ID`).
+
+        Rate limited with the other unauthenticated `/auth` routes: 20 requests per minute per IP
+        address (`RateLimiting:Auth` in `appsettings.json`), then 429 with `Retry-After`.
       security: []
       parameters:
         - name: redirect_uri
@@ -205,9 +217,16 @@ paths:
       description: |
         Called by the identity provider only, never by the clients.
 
-        To be decided: how an external identity is linked to a local account.
+        The external identity is linked to a local account as follows (ADR 4):
+        1. an identity already linked (same provider and `sub`) logs into its account;
+        2. else, if the provider verified the email and a local account has it (case-insensitive),
+           the identity is linked to that account. If that account was never confirmed, its
+           password is removed and it becomes confirmed;
+        3. else a new account is created, named after the part of the email before the `@`
+           (`jane.doe@gmail.com` gives `jane.doe`, then `jane.doe2`... if taken).
 
-        Rate limited (limits to be decided).
+        Rate limited with the other unauthenticated `/auth` routes: 20 requests per minute per IP
+        address (`RateLimiting:Auth` in `appsettings.json`), then 429 with `Retry-After`.
       security: []
       parameters:
         - name: state
@@ -225,8 +244,11 @@ paths:
       responses:
         "302":
           description: >-
-            Redirect to the client's `redirect_uri`, with `code` (one-time login code)
-            on success or `error` on failure.
+            Redirect to the client's `redirect_uri`, with `code` (one-time login code, valid
+            60 seconds) on success or `error` on failure: `access_denied` (the user refused at
+            the provider), `account_exists` (the email belongs to a local account but the
+            provider did not verify it), `email_required` (the provider gave no email) or
+            `login_failed` (anything else).
           headers:
             Location:
               required: true
@@ -248,9 +270,11 @@ paths:
       summary: Trade a one-time login code for a session
       description: |
         Keeps the session token out of URLs. An intercepted login code is useless
-        without the code verifier. The code expires and works only once.
+        without the code verifier. The code expires after 60 seconds and works only once,
+        even when the verifier is wrong.
 
-        Rate limited (limits to be decided).
+        Rate limited with the other unauthenticated `/auth` routes: 20 requests per minute per IP
+        address (`RateLimiting:Auth` in `appsettings.json`), then 429 with `Retry-After`.
       security: []
       requestBody:
         required: true
@@ -722,7 +746,7 @@ components:
       type: object
       required: [username, email, password]
       properties:
-        username: { type: string, minLength: 3, maxLength: 32 }
+        username: { type: string, minLength: 3, maxLength: 32, pattern: "^[A-Za-z0-9._-]{3,32}$" }
         email: { type: string, format: email }
         password:
           type: string
@@ -757,7 +781,9 @@ components:
       type: object
       required: [token, expiresAt]
       properties:
-        token: { type: string }
+        token:
+          type: string
+          description: Opaque bearer token, valid 7 days or until `/auth/logout`.
         expiresAt: { type: string, format: date-time }
 
     User:

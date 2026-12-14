@@ -213,7 +213,8 @@ flowchart LR
 1. style d'architecture
 2. moteur de workflows
 3. polling + dédup vs webhooks
-4. chiffrement des tokens
+4. liaison des identités externes (OIDC) aux comptes locaux
+5. chiffrement des tokens
 
 - [Modular Monolith with DDD (kgrzybek)](https://github.com/kgrzybek/modular-monolith-with-ddd)
 - [Vertical Slice Architecture (Jimmy Bogard)](https://jimmybogard.com/vertical-slice-architecture/)
