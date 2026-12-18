@@ -1,0 +1,8 @@
+creation_rules:
+  - path_regex: secrets\.enc\.env$
+    key_groups:
+      - age:
+          - age1wjx29trhp8735630nvz67a0k5q33kamuraupjxfyqqlwy2c2dehq70yl0v
+          - age13rv6jlnw8xq0wu6jkk6tf3u0j6et20fnmp8fvdftkkzlvcv68gqs8036ys
+          - age1fsapxgpekhuf8ffqfs8lj6495psmn63wxamhvjfg6huhd6328fes966w0r
+          - age1lzhqseha3ztu8vt34j58afhpc63uqzrfh26vthsawsdh26cjf97qzx94et
