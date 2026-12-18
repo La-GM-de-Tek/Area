@@ -27,6 +27,7 @@ import {
 } from "./draft";
 import { ComponentPicker, FieldErrors, ParamField, ReferenceButtons, appendReference } from "./fields";
 import ReactionList from "./ReactionList";
+import { requestErrorKey } from "../../api/errors";
 
 type Errors = Record<string, string[]>;
 
@@ -105,7 +106,7 @@ function WorkflowForm({ id, initial }: { id?: string; initial: Draft }) {
   if (catalog.isError) {
     return (
       <p role="alert" className={hintClass}>
-        {t("common.error")}
+        {t(requestErrorKey(catalog.error))}
       </p>
     );
   }

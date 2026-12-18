@@ -6,6 +6,7 @@ import { api } from "../../api/client";
 import { dangerButtonClass, hintClass, primaryButtonClass, smallButtonClass } from "../../components/styles";
 import { humanize } from "../catalog/useCatalog";
 import type { Workflow } from "./draft";
+import { requestErrorKey } from "../../api/errors";
 
 export function useWorkflows() {
   return useQuery({
@@ -72,7 +73,7 @@ function WorkflowCard({ workflow }: { workflow: Workflow }) {
         </p>
         {(toggle.isError || remove.isError) && (
           <p role="alert" className="text-sm text-red-700">
-            {t("common.error")}
+            {t(requestErrorKey(toggle.error ?? remove.error))}
           </p>
         )}
       </div>
@@ -124,7 +125,7 @@ export default function WorkflowsPage() {
       {workflows.isPending && <p className={hintClass}>{t("common.loading")}</p>}
       {workflows.isError && (
         <p role="alert" className={hintClass}>
-          {t("common.error")}
+          {t(requestErrorKey(workflows.error))}
         </p>
       )}
       {workflows.data?.length === 0 && <p className={hintClass}>{t("workflows.empty")}</p>}

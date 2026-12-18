@@ -1,5 +1,6 @@
 import createClient from "openapi-fetch";
 import { vi } from "vitest";
+import { unreachable } from "../api/errors";
 import type { paths } from "../api/schema";
 
 // Le vrai client utilise une URL relative (/api), que Node refuse.
@@ -7,6 +8,7 @@ export const api = createClient<paths>({
   baseUrl: "http://localhost/api",
   fetch: (request) => globalThis.fetch(request),
 });
+api.use(unreachable);
 
 export type ApiCall = { method: string; path: string; body: unknown };
 type Reply = unknown | ((call: ApiCall) => Response | unknown);

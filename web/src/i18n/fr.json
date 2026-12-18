@@ -2,7 +2,8 @@
   "language": "Langue",
   "common": {
     "loading": "Chargement...",
-    "error": "Impossible de joindre le serveur."
+    "error": "Le serveur n'a pas pu traiter la demande.",
+    "unreachable": "Impossible de joindre le serveur."
   },
   "nav": {
     "label": "Principale",
