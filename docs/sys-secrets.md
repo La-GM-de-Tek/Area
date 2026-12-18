@@ -73,11 +73,11 @@ Mettre des valeurs reconnaissables dans `.env`, relancer la pile, l'utiliser, pu
 
 ```sh
 sed -i -e 's/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=pw-canary-7f3a/' \
-       -e 's/^TOKEN_ENCRYPTION_KEY=.*/TOKEN_ENCRYPTION_KEY=key-canary-9b2c/' .env
+       -e 's/^TOKEN_ENCRYPTION_KEY=.*/TOKEN_ENCRYPTION_KEY=keycanary9b2cAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=/' .env
 docker compose down -v && docker compose up -d --build
 curl -s http://localhost:8081/api/about.json > /dev/null
 curl -s http://localhost:8080/health > /dev/null
-docker compose logs --no-color | grep -E 'pw-canary|key-canary'
+docker compose logs --no-color | grep -E 'pw-canary|keycanary'
 ```
 
 Résultat attendu : aucune ligne.
@@ -95,5 +95,4 @@ Résultat attendu : toutes les valeurs commencent par `ENC[AES256_GCM,`.
 ## À maintenir jusqu'au rendu final
 
 - Chaque nouveau secret (identifiants OAuth, etc.) va dans `.env.example`, avec une description et une valeur sans danger, et arrive par `environment:` dans `docker-compose.yml`.
-- `TOKEN_ENCRYPTION_KEY=change-me-base64-32-bytes` n'est pas une clé valide. Quand SEC-CRYPTO la lira, remplacer l'exemple par une clé valide sans valeur réelle, sinon le point 3 ne démarrera plus.
 - Refaire les 6 vérifications avant le rendu final.

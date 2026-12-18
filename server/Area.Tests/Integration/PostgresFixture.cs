@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using System.Security.Cryptography;
 using Testcontainers.PostgreSql;
 
 namespace Area.Tests.Integration;
@@ -37,7 +38,8 @@ public sealed class PostgresFixture : IAsyncLifetime
             .UseSetting("POSTGRES_PORT", Port.ToString(System.Globalization.CultureInfo.InvariantCulture))
             .UseSetting("POSTGRES_DB", Database)
             .UseSetting("POSTGRES_USER", Username)
-            .UseSetting("POSTGRES_PASSWORD", Password));
+            .UseSetting("POSTGRES_PASSWORD", Password)
+            .UseSetting("TOKEN_ENCRYPTION_KEY", Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))));
 }
 
 [CollectionDefinition(Name)]

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace Area.Tests.Features;
@@ -16,6 +17,7 @@ public class AboutEndpointTests : IClassFixture<AboutEndpointTests.Factory>
 			.UseSetting("POSTGRES_DB", "area_tests")
 			.UseSetting("POSTGRES_USER", "area")
 			.UseSetting("POSTGRES_PASSWORD", "area")
+			.UseSetting("TOKEN_ENCRYPTION_KEY", Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)))
 			.UseSetting("Database:MigrateOnStartup", "false")
 			.ConfigureTestServices(services =>
 			{

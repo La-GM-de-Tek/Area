@@ -41,7 +41,7 @@ Example: _"when a PR is merged on GitHub, send a Discord message"_.
 ### Environment
 
 ```sh
-cp .env.example .env # then fill in the values
+cp .env.example .env # then fill in the values, with TOKEN_ENCRYPTION_KEY from: openssl rand -base64 32
 ```
 
 The team's shared Google and SMTP credentials are stored encrypted in the repository: see [docs/secrets-sharing.md](docs/secrets-sharing.md) (in French) to get access.
