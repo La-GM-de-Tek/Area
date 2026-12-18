@@ -60,7 +60,7 @@ jobs:
       compose: ${{ steps.decide.outputs.compose }}
     steps:
       - name: Récupérer le code
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Lister les dossiers modifiés
         id: filter
@@ -99,7 +99,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Récupérer le code (historique complet)
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
 
@@ -118,7 +118,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Récupérer le code
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Vérifier docs/adr/
         run: bash scripts/ci/check-adr.sh
@@ -131,7 +131,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Récupérer le code (historique complet)
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
 
@@ -160,7 +160,7 @@ jobs:
         working-directory: server
     steps:
       - name: Récupérer le code
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Installer le SDK .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
@@ -201,7 +201,7 @@ jobs:
         working-directory: web
     steps:
       - name: Récupérer le code
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Installer Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
@@ -236,7 +236,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Récupérer le code
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Créer .env à partir de .env.example
         run: cp .env.example .env
@@ -306,7 +306,7 @@ jobs:
         working-directory: mobile
     steps:
       - name: Récupérer le code
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Installer Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
@@ -341,7 +341,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Récupérer le code
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Installer Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
@@ -384,7 +384,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Récupérer le code
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Créer .env à partir de .env.example
         run: |
@@ -438,7 +438,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Récupérer le code
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Vérifier le résultat des autres jobs
         env:
