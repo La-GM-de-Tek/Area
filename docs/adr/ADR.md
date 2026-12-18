@@ -1,125 +1,125 @@
-# Architecture Decision Records
+# Décisions d'architecture (ADR)
 
-Each record keeps the reason behind an important architecture choice. A record is never rewritten: a new one replaces it, and the old one gets the status `Superseded by N` with a link.
+Chaque ADR garde la raison d'un choix d'architecture important. Un ADR n'est jamais réécrit : un nouveau le remplace, et l'ancien passe au statut `Remplacé par N` avec un lien.
 
-| # | Decision | Status | Date |
-| --- | --- | --- | --- |
-| [1](#1--modular-monolith-split-by-feature) | Modular monolith split by feature | Accepted | 2026-12-04 |
-| [2](#2--workflow-engine-linear-chain-and-one-condition) | Workflow engine: linear chain and one condition | Accepted | 2026-12-04 |
-| [3](#3--hooks-by-polling-with-deduplication-run-queue-in-the-database) | Hooks by polling with deduplication, run queue in the database | [Superseded by 5](#5--deduplication-and-run-queue-through-ef-core-without-hand-written-sql) | 2026-12-04 |
-| [4](#4--external-identities-linked-to-local-accounts-by-verified-email) | External identities linked to local accounts by verified email | Accepted | 2026-12-13 |
-| [5](#5--deduplication-and-run-queue-through-ef-core-without-hand-written-sql) | Deduplication and run queue through EF Core, without hand-written SQL | Accepted | 2026-12-14 |
+| #                                                                           | Décision                                                            | Statut                                                                                   | Date       |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ---------- |
+| [1](#1--monolithe-modulaire-découpé-par-fonctionnalité)                     | Monolithe modulaire découpé par fonctionnalité                      | Accepté                                                                                  | 2026-12-04 |
+| [2](#2--moteur-de-workflows-en-chaîne-linéaire-avec-une-seule-condition)    | Moteur de workflows en chaîne linéaire avec une seule condition     | Accepté                                                                                  | 2026-12-04 |
+| [3](#3--hooks-par-polling-avec-déduplication-file-de-runs-en-base)          | Hooks par polling avec déduplication, file de runs en base          | [Remplacé par 5](#5--déduplication-et-file-de-runs-via-ef-core-sans-sql-écrit-à-la-main) | 2026-12-04 |
+| [4](#4--identités-externes-liées-aux-comptes-locaux-par-e-mail-vérifié)     | Identités externes liées aux comptes locaux par e-mail vérifié      | Accepté                                                                                  | 2026-12-13 |
+| [5](#5--déduplication-et-file-de-runs-via-ef-core-sans-sql-écrit-à-la-main) | Déduplication et file de runs via EF Core, sans SQL écrit à la main | Accepté                                                                                  | 2026-12-14 |
 
-## 1 — Modular monolith split by feature
+## 1 — Monolithe modulaire découpé par fonctionnalité
 
-- Date: 2026-12-04
-- Status: Accepted
+- Date : 2026-12-04
+- Statut : Accepté
 
-**Why a record.** The architecture style decides where every line of code lives, how the team splits the work and how the product is deployed. Changing it later means moving everything.
+**Pourquoi un ADR.** Le style d'architecture décide où vit chaque ligne de code, comment l'équipe se répartit le travail et comment le produit est déployé. Le changer plus tard oblige à tout déplacer.
 
-**Context.** 4 people, 6 weeks. The product must build and run with `docker compose`. Services (GitHub, Discord, Gmail, YouTube, Weather, Timer) must be addable without touching the rest. The workflow engine must be testable on its own.
-
-**Alternatives.**
-
-| Option | Why rejected here |
-| --- | --- |
-| MVC | Sorts code by technical type: one service ends up spread everywhere, and the server has no views. |
-| Classic layers | Same problem as MVC. |
-| Hexagonal everywhere | Too much ceremony for this project: kept only for connectors, encryption and the clock. |
-| Microservices | Too heavy for 4 people and 6 weeks. |
-
-**Decision.** One ASP.NET Core server (`Area.Server`) split by feature, one folder per connector in `Connectors/`. A separate business core (`Area.Core`) with no dependency on ASP.NET, EF Core or any third-party SDK.
-
-**Consequences.** One deployment and one server image. Adding a service is a folder in `Connectors/` and one `AddConnector<T>()` line. `Area.Core` is tested without a server. Accepted: API, hooks and worker run in the same process, so a server crash stops all three.
-
-## 2 — Workflow engine: linear chain and one condition
-
-- Date: 2026-12-04
-- Status: Accepted
-
-**Why a record.** The workflow model decides the database schema, the API format, the web builder and the engine. Changing it once workflows are saved needs a data migration.
-
-**Context.** The subject sets the limits: one trigger, a linear main chain, at most one non-nested condition sending the run into one of two branches, branches that end the workflow and never join, at least four reactions possible without four being a maximum, data passed between nodes by references (`{{ trigger.subject }}`) checked on save, never evaluating user code.
+**Contexte.** 4 personnes, 6 semaines. Le produit doit se construire et tourner avec `docker compose`. Les services (GitHub, Discord, Gmail, YouTube, Weather, Timer) doivent pouvoir s'ajouter sans toucher au reste. Le moteur de workflows doit pouvoir se tester seul.
 
 **Alternatives.**
 
-| Option | Why rejected here |
-| --- | --- |
-| Generic graph (nodes + edges) | Cycles, merges and nested conditions are forbidden by the subject: we would have to detect them to refuse them. |
-| Evaluated expressions in templating | Runs user-supplied code, which the subject forbids. |
+| Option             | Pourquoi rejetée ici                                                                                  |
+| ------------------ | ----------------------------------------------------------------------------------------------------- |
+| MVC                | Range le code par type technique : un service finit éparpillé partout, et le serveur n'a pas de vues. |
+| Couches classiques | Même problème que MVC.                                                                                |
+| Hexagonal partout  | Trop de cérémonie pour ce projet : gardé seulement pour les connecteurs, le chiffrement et l'horloge. |
+| Microservices      | Trop lourd pour 4 personnes et 6 semaines.                                                            |
 
-**Decision.** A workflow is `trigger`, then `main` (0..n reactions), then an optional `condition`, then `then` (0..n) or `else` (0..n), as the `Workflow` schema of `docs/openapi.yaml`. Stored in a `nodes` table with a `branch` (`main|then|else`) and an integer `position`, so there is no maximum. Checked on save: one trigger, at most one condition, at least one reaction, every `{{ x.key }}` points to an earlier node that declares `key`. Conditions are `{ left, op, right }` with fixed operators `equals`, `contains`, `gt`, `lt`, `exists`. Templating is plain text replacement.
+**Décision.** Un seul serveur ASP.NET Core (`Area.Server`) découpé par fonctionnalité, un dossier par connecteur dans `Connectors/`. Un cœur métier séparé (`Area.Core`) sans aucune dépendance à ASP.NET, EF Core ou un SDK tiers.
 
-**Consequences.** Cycles, merges and nested conditions are impossible by construction. Accepted: no loop, no second condition, no joining branches. Adding them needs a new record replacing this one.
+**Conséquences.** Un seul déploiement et une seule image serveur. Ajouter un service, c'est un dossier dans `Connectors/` et une ligne `AddConnector<T>()`. `Area.Core` se teste sans serveur. Accepté : l'API, les hooks et le worker tournent dans le même processus, donc un crash du serveur arrête les trois.
 
-## 3 — Hooks by polling with deduplication, run queue in the database
+## 2 — Moteur de workflows en chaîne linéaire avec une seule condition
 
-- Date: 2026-12-04
-- Status: [Superseded by 5](#5--deduplication-and-run-queue-through-ef-core-without-hand-written-sql)
+- Date : 2026-12-04
+- Statut : Accepté
 
-**Why a record.** How Actions are detected and runs are carried decides which components are deployed, and guarantees that one event does not trigger a workflow twice.
+**Pourquoi un ADR.** Le modèle de workflow décide du schéma de la base, du format de l'API, de l'éditeur web et du moteur. Le changer une fois des workflows enregistrés demande une migration des données.
 
-**Context.** Hooks must detect Actions with no client open. The same occurrence must not be treated as a new event forever. The product runs locally with `docker compose`, without a public URL.
-
-**Alternatives.**
-
-| Option | Why rejected here |
-| --- | --- |
-| Webhooks | Need a public URL reachable by every service, which we do not have locally. |
-| Message broker for the run queue | One more component to deploy, while PostgreSQL is already there. |
-
-**Decision.** A `HookScheduler` polls each trigger (`ITrigger.PollAsync`) with a cursor and gets the new events and the next cursor. A unique constraint on `(workflow_id, external_event_id)` with `ON CONFLICT DO NOTHING` drops events already seen. A new event creates a `pending` run. A `RunWorker` takes runs with `SELECT ... FOR UPDATE SKIP LOCKED`, so several workers never take the same run.
-
-**Consequences.** No public URL and no broker to deploy. Deduplication is guaranteed by the database. Accepted: an event is seen at best on the next poll, and every poll calls the service API.
-
-## 4 — External identities linked to local accounts by verified email
-
-- Date: 2026-12-13
-- Status: Accepted
-
-**Why a record.** The subject asks that the way external identities are linked to local users be documented. The rule decides who gets into which account: a wrong rule hands an account to someone else.
-
-**Context.** Users log in with a username and password, or with Google (OpenID Connect). The same person may do both, in any order. An email address is not proof of anything unless someone checked it: the local account confirms it by mail, Google says so in the `email_verified` claim. Google's `sub` claim identifies a Google account for good; its email can change.
+**Contexte.** Le sujet fixe les limites : un seul déclencheur, une chaîne principale linéaire, au plus une condition non imbriquée qui envoie l'exécution dans l'une de deux branches, des branches qui terminent le workflow et ne se rejoignent jamais, au moins quatre réactions possibles sans que quatre soit un maximum, des données passées entre nœuds par références (`{{ trigger.subject }}`) vérifiées à l'enregistrement, et jamais d'évaluation de code utilisateur.
 
 **Alternatives.**
 
-| Option | Why rejected here |
-| --- | --- |
-| Never link, one account per login method | The same person ends up with two accounts and two sets of workflows. |
-| Link on any matching email | Anyone could type a victim's address at a provider that does not check it and get the victim's account. |
-| Link only from a settings page, while logged in | Safest, but needs a screen and a route on both clients that the MVP does not have. Can be added later on top of this rule. |
+| Option                                  | Pourquoi rejetée ici                                                                                                          |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Graphe générique (nœuds + arêtes)       | Les cycles, les fusions et les conditions imbriquées sont interdits par le sujet : il faudrait les détecter pour les refuser. |
+| Expressions évaluées dans le templating | Exécute du code fourni par l'utilisateur, ce que le sujet interdit.                                                           |
 
-**Decision.** Table `user_identities`, unique on `(provider, subject)`, each row pointing to a `users` row. On an OpenID Connect login:
+**Décision.** Un workflow est un `trigger`, puis `main` (0..n réactions), puis une `condition` optionnelle, puis `then` (0..n) ou `else` (0..n), comme le schéma `Workflow` de `docs/openapi.yaml`. Stocké dans une table `nodes` avec une `branch` (`main|then|else`) et une `position` entière, donc sans maximum. Vérifié à l'enregistrement : un seul déclencheur, au plus une condition, au moins une réaction, chaque `{{ x.key }}` pointe vers un nœud précédent qui déclare `key`. Les conditions sont de la forme `{ left, op, right }` avec des opérateurs fixes `equals`, `contains`, `gt`, `lt`, `exists`. Le templating est un simple remplacement de texte.
 
-1. The `(provider, sub)` pair is already known: log into its user. The email is not looked at.
-2. Otherwise, if the provider says the email is verified and a local account has the same email (case-insensitive): link the identity to it. If that account was never confirmed, its password is removed and it becomes confirmed.
-3. Otherwise, if the email belongs to a local account but is not verified: refuse (`error=account_exists`).
-4. Otherwise: create an account, confirmed if the email is verified, without a password, named after the part of the email before the `@` (only `a-z 0-9 . _ -` kept), with `2`, `3`... appended if taken.
+**Conséquences.** Les cycles, les fusions et les conditions imbriquées sont impossibles par construction. Accepté : pas de boucle, pas de seconde condition, pas de branches qui se rejoignent. Les ajouter demande un nouvel ADR qui remplace celui-ci.
 
-**Consequences.** One account per person whatever the login method. Step 2 stops account squatting: whoever registers someone else's address first never proved owning it, so their password is dropped when the real owner arrives through Google. Accepted: an account created through Google has no password and can only log in through Google (a "set a password" route can be added later). Accepted: a user whose Google email changes keeps their account (step 1) but the local email is not updated.
+## 3 — Hooks par polling avec déduplication, file de runs en base
 
-## 5 — Deduplication and run queue through EF Core, without hand-written SQL
+- Date : 2026-12-04
+- Statut : [Remplacé par 5](#5--déduplication-et-file-de-runs-via-ef-core-sans-sql-écrit-à-la-main)
 
-- Date: 2026-12-14
-- Status: Accepted
-- Supersedes: [3](#3--hooks-by-polling-with-deduplication-run-queue-in-the-database)
+**Pourquoi un ADR.** La façon dont les Actions sont détectées et dont les runs sont transportés décide des composants déployés, et garantit qu'un événement ne déclenche pas deux fois un workflow.
 
-**Why a record.** Record 3 names two PostgreSQL statements, `ON CONFLICT DO NOTHING` and `SELECT ... FOR UPDATE SKIP LOCKED`, that EF Core cannot write. Using them means SQL strings in the code, outside the model: renaming a column or a table does not update them and nothing catches it before run time. The team chose to go through the ORM only. The guarantees of record 3 must stay: an event never triggers a workflow twice, and a run is never executed by two workers.
-
-**Context.** EF Core 10 with Npgsql. LINQ has no "insert or ignore" and no row-locking operator. Several servers may share one database: today `docker compose` starts one, but nothing forbids starting more.
+**Contexte.** Les hooks doivent détecter les Actions sans aucun client ouvert. Une même occurrence ne doit pas être traitée comme un nouvel événement à l'infini. Le produit tourne en local avec `docker compose`, sans URL publique.
 
 **Alternatives.**
 
-| Option | Why rejected here |
-| --- | --- |
-| Keep the SQL of record 3 (`ExecuteSqlAsync`, `SqlQuery`) | SQL strings escape the model: column and table names are checked only at run time. |
-| Command interceptor adding `FOR UPDATE SKIP LOCKED` to a LINQ query | Hand-written SQL in disguise, harder to read than the SQL itself. |
-| Third-party extension (bulk insert / upsert library) | One more dependency for two queries. |
-| Optimistic concurrency token (`xmin`) on `runs` | Same guarantee as the conditional update below, but the loser only learns it on `SaveChanges`, after loading and tracking the run. |
+| Option                                  | Pourquoi rejetée ici                                                                       |
+| --------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Webhooks                                | Demandent une URL publique joignable par chaque service, ce que nous n'avons pas en local. |
+| Broker de messages pour la file de runs | Un composant de plus à déployer, alors que PostgreSQL est déjà là.                         |
 
-**Decision.** Everything goes through LINQ and `DbSet`. The rest of record 3 stays: polling with a cursor, no webhook, `trigger_events` with a unique constraint on `(workflow_id, external_id)`, `runs` as the queue, no broker.
+**Décision.** Un `HookScheduler` interroge chaque déclencheur (`ITrigger.PollAsync`) avec un curseur et récupère les nouveaux événements et le curseur suivant. Une contrainte d'unicité sur `(workflow_id, external_event_id)` avec `ON CONFLICT DO NOTHING` écarte les événements déjà vus. Un nouvel événement crée un run `pending`. Un `RunWorker` prend les runs avec `SELECT ... FOR UPDATE SKIP LOCKED`, pour que plusieurs workers ne prennent jamais le même run.
 
-1. Deduplication. In one transaction, the `HookScheduler` reads which `external_id` of the poll are already in `trigger_events`, adds only the new ones with their `pending` run, then saves the cursor. The unique constraint stays the final guarantee: if another server inserted the same event in between, `SaveChanges` fails with `23505`, the whole transaction is rolled back (events, runs and cursor) and the event is found again as already known on the next poll.
-2. Run queue. The `RunWorker` reads the ids of the 10 oldest `pending` runs, then for each one runs `ExecuteUpdate` setting `running` with `WHERE id = @id AND status = 'pending'`. One updated row means the run is claimed. Zero means another worker took it: try the next one. PostgreSQL runs each update atomically, so two workers never claim the same run.
+**Conséquences.** Ni URL publique ni broker à déployer. La déduplication est garantie par la base. Accepté : un événement est vu au mieux au polling suivant, et chaque polling appelle l'API du service.
 
-**Consequences.** No SQL string left in the server code outside migrations: every query follows the model and renames are caught at build time. Guarantees of record 3 kept and checked with two servers on one database (20 events, 20 runs, 20 executions, no duplicate). Accepted: with several servers, a deduplication race costs a rollback and the event is delayed by one poll interval, and EF Core logs the `23505` as `fail` before the scheduler handles it. Accepted: under heavy contention workers collide on the same first runs instead of skipping locked ones as `SKIP LOCKED` would: each collision costs one more `UPDATE`, never a double execution. Going back to `SKIP LOCKED` if many workers are needed requires a new record replacing this one.
+## 4 — Identités externes liées aux comptes locaux par e-mail vérifié
+
+- Date : 2026-12-13
+- Statut : Accepté
+
+**Pourquoi un ADR.** Le sujet demande de documenter la façon dont les identités externes sont liées aux utilisateurs locaux. La règle décide qui entre dans quel compte : une mauvaise règle donne un compte à quelqu'un d'autre.
+
+**Contexte.** Les utilisateurs se connectent avec un nom d'utilisateur et un mot de passe, ou avec Google (OpenID Connect). La même personne peut faire les deux, dans n'importe quel ordre. Une adresse e-mail ne prouve rien tant que personne ne l'a vérifiée : le compte local la confirme par mail, Google l'indique dans le claim `email_verified`. Le claim `sub` de Google identifie un compte Google pour toujours ; son e-mail peut changer.
+
+**Alternatives.**
+
+| Option                                                        | Pourquoi rejetée ici                                                                                                                       |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Ne jamais lier, un compte par méthode de connexion            | La même personne se retrouve avec deux comptes et deux jeux de workflows.                                                                  |
+| Lier dès que l'e-mail correspond                              | N'importe qui pourrait saisir l'adresse d'une victime chez un fournisseur qui ne la vérifie pas et obtenir le compte de la victime.        |
+| Lier seulement depuis une page de réglages, une fois connecté | Le plus sûr, mais demande un écran et une route sur les deux clients, que le MVP n'a pas. Peut s'ajouter plus tard par-dessus cette règle. |
+
+**Décision.** Table `user_identities`, unique sur `(provider, subject)`, chaque ligne pointant vers une ligne de `users`. Lors d'une connexion OpenID Connect :
+
+1. La paire `(provider, sub)` est déjà connue : connexion à son utilisateur. L'e-mail n'est pas regardé.
+2. Sinon, si le fournisseur indique que l'e-mail est vérifié et qu'un compte local a le même e-mail (sans tenir compte de la casse) : l'identité est liée à ce compte. Si ce compte n'avait jamais été confirmé, son mot de passe est supprimé et il devient confirmé.
+3. Sinon, si l'e-mail appartient à un compte local mais n'est pas vérifié : refus (`error=account_exists`).
+4. Sinon : création d'un compte, confirmé si l'e-mail est vérifié, sans mot de passe, nommé d'après la partie de l'e-mail avant le `@` (seuls `a-z 0-9 . _ -` sont gardés), avec `2`, `3`... ajouté à la fin si le nom est pris.
+
+**Conséquences.** Un seul compte par personne, quelle que soit la méthode de connexion. L'étape 2 empêche le squat de compte : celui qui enregistre en premier l'adresse de quelqu'un d'autre n'a jamais prouvé qu'elle lui appartient, donc son mot de passe est supprimé quand le vrai propriétaire arrive par Google. Accepté : un compte créé via Google n'a pas de mot de passe et ne peut se connecter que par Google (une route « définir un mot de passe » pourra être ajoutée plus tard). Accepté : un utilisateur dont l'e-mail Google change garde son compte (étape 1), mais l'e-mail local n'est pas mis à jour.
+
+## 5 — Déduplication et file de runs via EF Core, sans SQL écrit à la main
+
+- Date : 2026-12-14
+- Statut : Accepté
+- Remplace : [3](#3--hooks-par-polling-avec-déduplication-file-de-runs-en-base)
+
+**Pourquoi un ADR.** L'ADR 3 cite deux instructions PostgreSQL, `ON CONFLICT DO NOTHING` et `SELECT ... FOR UPDATE SKIP LOCKED`, qu'EF Core ne sait pas écrire. Les utiliser veut dire des chaînes SQL dans le code, hors du modèle : renommer une colonne ou une table ne les met pas à jour et rien ne le détecte avant l'exécution. L'équipe a choisi de passer uniquement par l'ORM. Les garanties de l'ADR 3 doivent rester : un événement ne déclenche jamais deux fois un workflow, et un run n'est jamais exécuté par deux workers.
+
+**Contexte.** EF Core 10 avec Npgsql. LINQ n'a ni « insérer ou ignorer » ni opérateur de verrouillage de lignes. Plusieurs serveurs peuvent partager une même base : aujourd'hui `docker compose` en démarre un seul, mais rien n'interdit d'en démarrer plus.
+
+**Alternatives.**
+
+| Option                                                                         | Pourquoi rejetée ici                                                                                                                              |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Garder le SQL de l'ADR 3 (`ExecuteSqlAsync`, `SqlQuery`)                       | Les chaînes SQL échappent au modèle : les noms de colonnes et de tables ne sont vérifiés qu'à l'exécution.                                        |
+| Intercepteur de commandes ajoutant `FOR UPDATE SKIP LOCKED` à une requête LINQ | Du SQL écrit à la main déguisé, plus dur à lire que le SQL lui-même.                                                                              |
+| Extension tierce (bibliothèque de bulk insert / upsert)                        | Une dépendance de plus pour deux requêtes.                                                                                                        |
+| Jeton de concurrence optimiste (`xmin`) sur `runs`                             | Même garantie que la mise à jour conditionnelle ci-dessous, mais le perdant ne l'apprend qu'au `SaveChanges`, après avoir chargé et suivi le run. |
+
+**Décision.** Tout passe par LINQ et `DbSet`. Le reste de l'ADR 3 reste valable : polling avec curseur, pas de webhook, `trigger_events` avec une contrainte d'unicité sur `(workflow_id, external_id)`, `runs` comme file, pas de broker.
+
+1. Déduplication. Dans une seule transaction, le `HookScheduler` lit quels `external_id` du polling sont déjà dans `trigger_events`, ajoute seulement les nouveaux avec leur run `pending`, puis enregistre le curseur. La contrainte d'unicité reste la garantie finale : si un autre serveur a inséré le même événement entre-temps, `SaveChanges` échoue avec `23505`, toute la transaction est annulée (événements, runs et curseur) et l'événement est retrouvé comme déjà connu au polling suivant.
+2. File de runs. Le `RunWorker` lit les identifiants des 10 runs `pending` les plus anciens, puis pour chacun lance un `ExecuteUpdate` qui passe le statut à `running` avec `WHERE id = @id AND status = 'pending'`. Une ligne mise à jour veut dire que le run est pris. Zéro veut dire qu'un autre worker l'a pris : on essaie le suivant. PostgreSQL exécute chaque mise à jour de façon atomique, donc deux workers ne prennent jamais le même run.
+
+**Conséquences.** Plus aucune chaîne SQL dans le code serveur en dehors des migrations : chaque requête suit le modèle et les renommages sont détectés à la compilation. Garanties de l'ADR 3 conservées et vérifiées avec deux serveurs sur une même base (20 événements, 20 runs, 20 exécutions, aucun doublon). Accepté : avec plusieurs serveurs, une course à la déduplication coûte une annulation et l'événement est retardé d'un intervalle de polling, et EF Core journalise le `23505` en `fail` avant que le scheduler ne le traite. Accepté : sous forte contention, les workers se heurtent sur les mêmes premiers runs au lieu de sauter ceux qui sont verrouillés comme le ferait `SKIP LOCKED` : chaque collision coûte un `UPDATE` de plus, jamais une double exécution. Revenir à `SKIP LOCKED` si beaucoup de workers deviennent nécessaires demande un nouvel ADR qui remplace celui-ci.
