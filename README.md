@@ -34,7 +34,7 @@ Example: _"when a PR is merged on GitHub, send a Discord message"_.
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) 24
+- [Node.js](https://nodejs.org/) 26
 - [Expo Go](https://expo.dev/go) on an Android phone
 - [.NET](https://dotnet.microsoft.com/) 10 and [Docker](https://www.docker.com/)
 

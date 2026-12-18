@@ -22,7 +22,7 @@ React + Vite + TypeScript app, styled with Tailwind CSS, in English and French (
 
 With Docker, from the repo root: see the [main README](../README.md#docker).
 
-Locally, with [Node.js](https://nodejs.org/) 24:
+Locally, with [Node.js](https://nodejs.org/) 26:
 
 ```sh
 cd web
