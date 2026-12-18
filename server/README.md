@@ -1,6 +1,6 @@
 # AREA — Server
 
-ASP.NET Core 10 (C#) application server: REST API and service catalog.
+ASP.NET Core 11 (C#) application server: REST API and service catalog.
 
 ## How it works
 
@@ -30,7 +30,7 @@ Sessions are opaque bearer tokens: `Authorization: Bearer <token>`. Only their S
 
 With Docker, from the repo root: see the [main README](../README.md#docker).
 
-Locally, with the [.NET 10 SDK](https://dotnet.microsoft.com/):
+Locally, with the [.NET 11 SDK](https://dotnet.microsoft.com/):
 
 ```sh
 docker compose up -d db              # from the repo root: PostgreSQL
