@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 
-# Smoke test de l'API sur la pile docker compose démarrée : crée un compte, se connecte, puis lit /auth/me, /connections et /about.json avec le jeton (routes de docs/openapi.yaml). Ignoré, avec un avertissement, tant que le serveur n'expose pas encore /auth/register et /auth/login.
+# Smoke test de l'API sur la pile docker compose démarrée : crée un compte, le confirme avec le lien écrit dans les logs du serveur, se connecte, puis lit /auth/me, /connections et /about.json avec le jeton (routes de docs/openapi.yaml). Ignoré, avec un avertissement, tant que le serveur n'expose pas encore /auth/register et /auth/login.
 # Lancement : docker compose up -d && bash scripts/ci/check-api-smoke.sh (URL via SERVER_URL)
 
 set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
 
 SERVER_URL="${SERVER_URL:-http://localhost:8080}"
 
@@ -48,12 +49,22 @@ echo "Smoke test de l'API sur ${SERVER_URL} (compte ${username})…"
 expect "Inscription (POST /auth/register)" 201 \
 	"$(call POST /auth/register "{\"username\":\"${username}\",\"email\":\"${username}@example.com\",\"password\":\"${password}\"}")"
 
-code="$(call POST /auth/login "$credentials")"
-if [[ "$code" == 403 ]]; then
-	echo "::error::POST /auth/login renvoie 403 : le compte doit être confirmé par mail. Donner à la CI un moyen de confirmer (ex. Mailpit dans un docker-compose.ci.yml) puis appeler POST /auth/confirm ici."
+# Sans SMTP_USER (cas de la CI), le serveur écrit le mail de confirmation dans ses logs : on y lit le jeton du compte créé.
+confirm_token=""
+for _ in $(seq 1 10); do
+	confirm_token="$(docker compose logs --no-color --no-log-prefix server 2>/dev/null |
+		grep -A6 "mail to ${username}@example.com " | grep -oE 'confirm\?token=[A-Za-z0-9_-]+' | tail -n 1 | cut -d= -f2 || true)"
+	[[ -n "$confirm_token" ]] && break
+	sleep 1
+done
+if [[ -z "$confirm_token" ]]; then
+	echo "::error::Lien de confirmation introuvable dans les logs du serveur (SMTP_USER doit être vide pour ce test)."
 	exit 1
 fi
-expect "Connexion (POST /auth/login)" 200 "$code"
+expect "Confirmation du compte (POST /auth/confirm)" 204 \
+	"$(call POST /auth/confirm "{\"token\":\"${confirm_token}\"}")"
+
+expect "Connexion (POST /auth/login)" 200 "$(call POST /auth/login "$credentials")"
 token="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["token"])' "$TMP_DIR/body")"
 
 expect "Utilisateur courant (GET /auth/me)" 200 "$(call GET /auth/me "" "$token")"
