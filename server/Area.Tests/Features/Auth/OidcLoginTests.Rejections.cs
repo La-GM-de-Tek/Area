@@ -2,7 +2,6 @@ using Area.Server.Features.Auth;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Primitives;
 using System.Net;
-using System.Net.Http.Json;
 
 namespace Area.Tests.Features.Auth;
 

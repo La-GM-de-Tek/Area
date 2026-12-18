@@ -33,7 +33,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # build-mode none : pas besoin de compiler (ni d'installer .NET 10) pour analyser le C#.
+        # build-mode none : pas besoin de compiler (ni d'installer .NET 11) pour analyser le C#.
         language: [csharp, javascript-typescript, actions]
     steps:
       - name: Récupérer le code
