@@ -4,6 +4,7 @@ import { api } from "../../api/client";
 import { errorTextClass, hintClass, primaryButtonClass, secondaryButtonClass } from "../../components/styles";
 import { type Component, humanize, type Service, useCatalog } from "../catalog/useCatalog";
 import { startConnection, useConnections } from "./connections";
+import { requestErrorKey } from "../../api/errors";
 
 function ComponentList({ title, components }: { title: string; components: Component[] }) {
   if (components.length === 0) return null;
@@ -64,7 +65,7 @@ function ConnectionControl({ service, connectedAt }: { service: Service; connect
       )}
       {(connect.isError || disconnect.isError) && (
         <p role="alert" className={errorTextClass}>
-          {t("common.error")}
+          {t(requestErrorKey(connect.error ?? disconnect.error))}
         </p>
       )}
     </div>
@@ -73,7 +74,7 @@ function ConnectionControl({ service, connectedAt }: { service: Service; connect
 
 export default function ConnectionsPage() {
   const { t } = useTranslation();
-  const { data, isPending, isError } = useCatalog();
+  const { data, isPending, isError, error } = useCatalog();
   const services = data?.server.services ?? [];
   const connections = useConnections();
   const connectedAt = (name: string) => connections.data?.find((c) => c.service === name)?.connectedAt;
@@ -84,7 +85,7 @@ export default function ConnectionsPage() {
       {isPending && <p className="text-zinc-600">{t("common.loading")}</p>}
       {isError && (
         <p role="alert" className="text-zinc-600">
-          {t("common.error")}
+          {t(requestErrorKey(error))}
         </p>
       )}
       {data && services.length === 0 && <p className="text-zinc-600">{t("connections.empty")}</p>}

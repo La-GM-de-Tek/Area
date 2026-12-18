@@ -2,7 +2,8 @@
   "language": "Language",
   "common": {
     "loading": "Loading...",
-    "error": "Could not reach the server."
+    "error": "The server could not complete the request.",
+    "unreachable": "Could not reach the server."
   },
   "nav": {
     "label": "Main",

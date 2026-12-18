@@ -6,6 +6,7 @@ import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { hintClass, inputClass } from "../../components/styles";
 import { useWorkflows } from "../workflows/WorkflowsPage";
+import { requestErrorKey } from "../../api/errors";
 
 type Run = components["schemas"]["Run"];
 type Status = Run["status"];
@@ -131,7 +132,7 @@ export default function RunsPage() {
       {runs.isPending && <p className={hintClass}>{t("common.loading")}</p>}
       {runs.isError && (
         <p role="alert" className={hintClass}>
-          {t("common.error")}
+          {t(requestErrorKey(runs.error))}
         </p>
       )}
       {runs.data?.length === 0 && <p className={hintClass}>{t("runs.empty")}</p>}

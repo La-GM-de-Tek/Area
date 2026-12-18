@@ -1,5 +1,6 @@
 import createClient, { type Client, type Middleware } from "openapi-fetch";
 import { clearSession, getToken } from "../features/auth/session";
+import { unreachable } from "./errors";
 import type { paths } from "./schema";
 
 const auth: Middleware = {
@@ -15,4 +16,4 @@ const auth: Middleware = {
 };
 
 export const api: Client<paths> = createClient<paths>({ baseUrl: "/api" });
-api.use(auth);
+api.use(unreachable, auth);

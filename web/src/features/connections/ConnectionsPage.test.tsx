@@ -101,6 +101,29 @@ describe("ConnectionsPage", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not reach the server.");
   });
 
+  it("annonce une erreur réseau comme un serveur injoignable", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+    renderWithProviders(<ConnectionsPage />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not reach the server.");
+  });
+
+  it("distingue une erreur du serveur d'un serveur injoignable", async () => {
+    serveApi({
+      "GET /about.json": about,
+      "GET /connections": [],
+      "POST /connections/gmail/authorize": Response.json(
+        { title: "An error occurred while processing your request.", status: 500 },
+        { status: 500 },
+      ),
+    });
+    renderWithProviders(<ConnectionsPage />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Connect gmail" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("The server could not complete the request.");
+  });
+
   it("n'a pas de violation d'accessibilité détectable", async () => {
     serveApi({ "GET /about.json": about, "GET /connections": [{ service: "gmail", connectedAt: "2026-12-14T10:00:00Z" }] });
     const { container } = renderWithProviders(<ConnectionsPage />);
