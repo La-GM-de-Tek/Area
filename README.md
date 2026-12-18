@@ -87,7 +87,7 @@ Off until `GOOGLE_CLIENT_ID` is set: the "Continue with Google" button then gets
    `http://localhost:8080/auth/oidc/google/callback`
 4. Put the client ID and secret in `.env` (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`), then run `docker compose up -d --force-recreate server web`.
 
-Only the `openid email profile` scopes are asked: no Google verification needed. How a Google account is matched to a local account: [ADR 4](docs/adr/ADR.md#4--external-identities-linked-to-local-accounts-by-verified-email).
+Only the `openid email profile` scopes are asked: no Google verification needed. How a Google account is matched to a local account: [ADR 4](docs/adr/ADR.md#4--identités-externes-liées-aux-comptes-locaux-par-e-mail-vérifié).
 
 ### Gmail service
 

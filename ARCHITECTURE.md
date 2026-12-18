@@ -1,6 +1,6 @@
 # AREA - Architecture
 
-monolithe modulair , cut par fonctionnalité , noyau métier isolé , connecteurs enfichables
+monolithe modulair, cut par fonctionnalité, noyau métier isolé, connecteurs enfichables
 
 ```mermaid
 flowchart TD
@@ -27,8 +27,8 @@ flowchart TD
 | Hexagonale partout                     | ATTENTION | Trop de cérémonie, gardée seulement pour connecteurs, chiffrement, horloge      |
 | Microservices                          |    NON    | Trop lourd pour 4 personnes et 6 semaines                                       |
 
-`Area.Core` dépend ni d'ASP.NET , ni d'EF , ni des SDK tiers
-le compilateur le garantit , le moteur est testable seul
+`Area.Core` dépend ni d'ASP.NET, ni d'EF, ni des SDK tiers
+le compilateur le garantit, le moteur est testable seul
 
 ## 2. Arborescence
 
@@ -94,7 +94,7 @@ flowchart LR
 ```
 
 nouveau service = 1 dossier + 1 ligne
-le connecteur reçoit un token déchiffré , ne touche pas la base
+le connecteur reçoit un token déchiffré, ne touche pas la base
 
 ## 4. Workflow
 
@@ -105,7 +105,7 @@ flowchart LR
     C -->|faux| Else[else 0..n]
 ```
 
-table `nodes` : `workflow_id , id , branch (main|then|else) , position , type , params jsonb`
+table `nodes` : `workflow_id, id, branch (main|then|else), position, type, params jsonb`
 
 - pas de max : `position` est un entier
 - validation à l'enregistrement : 1 trigger, max 1 condition, `{{ x.key }}` pointe vers un noeud antérieur qui déclare `key`
@@ -132,7 +132,7 @@ sequenceDiagram
     W->>DB: node_runs
 ```
 
-- tout passe par EF Core (LINQ), aucun SQL écrit à la main ([ADR 5](docs/adr/ADR.md#5--deduplication-and-run-queue-through-ef-core-without-hand-written-sql))
+- tout passe par EF Core (LINQ), aucun SQL écrit à la main ([ADR 5](docs/adr/ADR.md#5--déduplication-et-file-de-runs-via-ef-core-sans-sql-écrit-à-la-main))
 - dédup : lecture des `external_id` connus puis insertion des nouveaux ; unique `(workflow_id, external_id)` en garantie finale, conflit `23505` -> rollback, repris au poll suivant
 - prise d'un run : `ExecuteUpdate` conditionnel (`status = pending`), 1 ligne modifiée = run pris, 0 = candidat suivant
 - polling plutôt que webhooks : pas besoin d'URL publique
