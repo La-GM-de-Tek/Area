@@ -9,7 +9,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Primitives;
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 
 namespace Area.Tests.Features.Connections;
