@@ -10,6 +10,7 @@ using Area.Server.Features.Connections;
 using Area.Server.Features.Runs;
 using Area.Server.Features.Workflows;
 using Area.Server.Infra;
+using Area.Server.Infra.Crypto;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -30,6 +31,9 @@ builder.Services
 builder.Services.AddEngine(builder.Configuration);
 
 WebApplication app = builder.Build();
+
+// Stops here on a missing or invalid TOKEN_ENCRYPTION_KEY, instead of failing on the first run or connection.
+app.Services.GetRequiredService<ITokenProtector>();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
