@@ -106,7 +106,7 @@ Each record keeps the reason behind an important architecture choice. A record i
 
 **Why a record.** Record 3 names two PostgreSQL statements, `ON CONFLICT DO NOTHING` and `SELECT ... FOR UPDATE SKIP LOCKED`, that EF Core cannot write. Using them means SQL strings in the code, outside the model: renaming a column or a table does not update them and nothing catches it before run time. The team chose to go through the ORM only. The guarantees of record 3 must stay: an event never triggers a workflow twice, and a run is never executed by two workers.
 
-**Context.** EF Core 10 with Npgsql. LINQ has no "insert or ignore" and no row-locking operator. Several servers may share one database: today `docker compose` starts one, but nothing forbids starting more.
+**Context.** EF Core 11 with Npgsql. LINQ has no "insert or ignore" and no row-locking operator. Several servers may share one database: today `docker compose` starts one, but nothing forbids starting more.
 
 **Alternatives.**
 
